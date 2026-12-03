@@ -2,7 +2,7 @@ import Lean
 
 -- Theorem Proving in Lean 4 第7〜10章対応・独自演習
 
--- Lean によるコンパイル未検証。各 namespace は独立。
+-- Lean 4.36.0 対応。各 namespace は独立。全28問の解答をコンパイル確認済み。
 
 
 -- 01: タスク状態の列挙型と場合分け (7.1–7.2)
@@ -69,7 +69,7 @@ theorem reach_trans {S : Type} {R : S → S → Prop}
     {a b c : S} (hab : Reach R a b) (hbc : Reach R b c) :
     Reach R a c := by
   induction hbc with
-  | refl s => exact hab
+  | refl => exact hab
   | tail _ hstep ih => exact Reach.tail ih hstep
 
 end Exercise03
@@ -88,7 +88,7 @@ theorem reach_inv {S : Type} {R : S → S → Prop}
     (pres : ∀ {s t}, Inv s → R s t → Inv t)
     {a b : S} (ha : Inv a) (h : Reach R a b) : Inv b := by
   induction h with
-  | refl s => exact ha
+  | refl => exact ha
   | tail _ hstep ih => exact pres ih hstep
 
 end Exercise04
@@ -273,7 +273,7 @@ theorem halve_le_wf (n : Nat) : halveSteps n ≤ n := by
       Nat.div_lt_self (Nat.pos_of_ne_zero hz) (by decide)
     have smaller := ih (n / 2) hd
     rw [halveSteps]
-    simp only [hz, dif_neg, if_neg]
+    simp only [dite_eq_right hz]
     omega
 
 end Exercise12
