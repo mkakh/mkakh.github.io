@@ -2,7 +2,7 @@ import Lean
 
 -- Theorem Proving in Lean 4 第7〜10章対応・独自演習
 
--- Lean によるコンパイル未検証。各 namespace は独立。
+-- Lean 4.36.0 対応。各 namespace は独立。sorry / TODO を埋めて使用する。
 
 
 -- 01: タスク状態の列挙型と場合分け (7.1–7.2)
@@ -189,7 +189,7 @@ def phaseSteps : Nat → Nat → Nat
   | p, w + 1 => 1 + phaseSteps p w
 termination_by p w => (p, w)
 decreasing_by
-  sorry
+  all_goals sorry
 
 end Exercise11
 
