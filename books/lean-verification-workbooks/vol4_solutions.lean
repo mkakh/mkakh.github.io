@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.4 モナド・停止性測度
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。全解答をコンパイル確認済み。
+-- Vol.4。各 namespace は独立。検証環境は README.txt を参照。
 
--- Option の合成：成功と失敗
+-- 01　Option の合成：成功と失敗
 namespace V4E01
 
 theorem bind_success {α β : Type} (u : Option α) (f : α → Option β) (b : β)
@@ -20,7 +19,7 @@ theorem bind_success {α β : Type} (u : Option α) (f : α → Option β) (b : 
 
 end V4E01
 
--- Option の合成：途中で失敗
+-- 02　Option の合成：途中で失敗
 namespace V4E02
 
 theorem fold_fail_head {X S : Type} (f : S → X → Option S)
@@ -30,7 +29,7 @@ theorem fold_fail_head {X S : Type} (f : S → X → Option S)
 
 end V4E02
 
--- foldlM の成功と不変条件
+-- 03　foldlM の成功と不変条件
 namespace V4E03
 
 theorem foldlM_preserves {X S : Type}
@@ -40,13 +39,13 @@ theorem foldlM_preserves {X S : Type}
   induction xs generalizing s with
   | nil => exact ⟨s, rfl, hs⟩
   | cons x xs ih =>
-    obtain ⟨t, ht, hPt⟩ := step s x hs
-    obtain ⟨r, hr, hPr⟩ := ih t hPt
+    rcases step s x hs with ⟨t, ht, hPt⟩
+    rcases ih t hPt with ⟨r, hr, hPr⟩
     exact ⟨r, by simpa [List.foldlM_cons, ht] using hr, hPr⟩
 
 end V4E03
 
--- 成功したときだけ成り立つ性質
+-- 04　成功したときだけ成り立つ性質
 namespace V4E04
 
 theorem foldlM_sound {X S : Type} (f : S → X → Option S)
@@ -56,8 +55,8 @@ theorem foldlM_sound {X S : Type} (f : S → X → Option S)
   induction xs generalizing s with
   | nil =>
     change some s = some r at hr
-    have he : s = r := Option.some.inj hr
-    exact he ▸ hs
+    rw [Option.some.inj hr] at hs
+    exact hs
   | cons x xs ih =>
     cases hf : f s x with
     | none => simp [List.foldlM_cons, hf] at hr
@@ -67,7 +66,7 @@ theorem foldlM_sound {X S : Type} (f : S → X → Option S)
 
 end V4E04
 
--- 有限集合から要素を除くと厳密に減る
+-- 05　有限集合から要素を除くと厳密に減る
 namespace V4E05
 
 theorem erase_decreases {α : Type} [DecidableEq α]
@@ -76,7 +75,7 @@ theorem erase_decreases {α : Type} [DecidableEq α]
 
 end V4E05
 
--- 未訪問集合の厳密な減少
+-- 06　未訪問集合の厳密な減少
 namespace V4E06
 
 theorem remaining_decreases {α : Type} [DecidableEq α]
@@ -93,7 +92,7 @@ theorem remaining_decreases {α : Type} [DecidableEq α]
 
 end V4E06
 
--- Set で管理する visited の測度
+-- 07　Set で管理する visited の測度
 namespace V4E07
 
 noncomputable def remaining {α : Type} (U : Finset α) (V : Set α) : Finset α := by
@@ -114,7 +113,7 @@ theorem remaining_insert_lt {α : Type} (U : Finset α) (V : Set α)
 
 end V4E07
 
--- DFS の状態に依存する減少測度
+-- 08　実際の DFS 型の減少測度
 namespace V4E08
 
 noncomputable def remaining {Q : Type} (U : Finset Q) (c : Q) (V : Set Q) : Nat := by
@@ -128,18 +127,21 @@ theorem remaining_child_lt {Q : Type} (U : Finset Q) (c d : Q)
   let S := U.filter (fun q => q ∉ insert c V)
   let T := U.filter (fun q => q ∉ insert d W)
   have hsub : T ⊆ S := by
-    apply Finset.monotone_filter_right U
-    intro q _ hn hp
-    exact hn (Set.mem_insert_of_mem d (hg hp))
-  have hdS : d ∈ S := Finset.mem_filter.mpr ⟨hd, fun h => fresh (hg h)⟩
-  have hdT : d ∉ T := by simp [T]
-  have hproper : T ⊂ S := (Finset.ssubset_iff_of_subset hsub).mpr ⟨d, hdS, hdT⟩
+    apply Finset.monotone_filter_right
+    intro q _hq hnotChild hparent
+    exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
   show T.card < S.card
-  exact Finset.card_lt_card hproper
+  apply Finset.card_lt_card
+  apply (Finset.ssubset_iff_of_subset hsub).mpr
+  exists d
+  constructor
+  · exact Finset.mem_filter.mpr ⟨hd, fun h => fresh (hg h)⟩
+  · simp only [T, Finset.mem_filter, Set.mem_insert_iff, true_or, not_true_eq_false,
+      and_false, not_false_eq_true]
 
 end V4E08
 
--- 後続リストに限定した monadic fold の全域性
+-- 09　後続リストに限定した monadic fold の全域性
 namespace V4E09
 
 theorem foldlM_total {X S : Type} (f : S → X → Option S)
@@ -149,12 +151,12 @@ theorem foldlM_total {X S : Type} (f : S → X → Option S)
   induction xs generalizing s with
   | nil => exact ⟨s, rfl, hs⟩
   | cons x xs ih =>
-    obtain ⟨t, hstep, ht⟩ := step x List.mem_cons_self s hs
-    have tailStep : ∀ y ∈ xs, ∀ u, P u → ∃ v, f u y = some v ∧ P v := by
-      intro y hy u hu
-      exact step y (List.mem_cons_of_mem x hy) u hu
-    obtain ⟨u, htail, hu⟩ := ih tailStep t ht
-    refine ⟨u, ?_, hu⟩
-    simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    rcases step x List.mem_cons_self s hs with ⟨t, hstep, ht⟩
+    rcases ih (λ y hy u hu ↦ step y (List.mem_cons_of_mem x hy) u hu) t ht with
+      ⟨u, htail, hu⟩
+    exists u
+    constructor
+    · simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    · exact hu
 
 end V4E09
