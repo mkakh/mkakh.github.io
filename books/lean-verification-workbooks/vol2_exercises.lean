@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.2 Mathlib・集合・有限集合
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。sorry は解答を記入する箇所。
+-- Vol.2。各 namespace は独立。検証環境は README.txt を参照。
 
--- 補題を探す：リスト連結と所属
+-- 01　補題を探す：リスト連結と所属
 namespace V2E01
 
 theorem mem_append_iff {α : Type} (a : α) (xs ys : List α) :
@@ -17,7 +16,7 @@ theorem mem_append_iff {α : Type} (a : α) (xs ys : List α) :
 
 end V2E01
 
--- リストの要素と map
+-- 02　リストの要素と map
 namespace V2E02
 
 theorem map_witness {α β : Type} (f : α → β) (xs : List α) (y : β)
@@ -26,7 +25,7 @@ theorem map_witness {α β : Type} (f : α → β) (xs : List α) (y : β)
 
 end V2E02
 
--- 集合は述語：包含と合成
+-- 03　集合は述語：包含と合成
 namespace V2E03
 
 theorem subset_chain {α : Type} (A B C : Set α)
@@ -35,7 +34,7 @@ theorem subset_chain {α : Type} (A B C : Set α)
 
 end V2E03
 
--- 集合の外延性
+-- 04　集合の外延性
 namespace V2E04
 
 theorem inter_union {α : Type} (A B C : Set α) :
@@ -44,7 +43,7 @@ theorem inter_union {α : Type} (A B C : Set α) :
 
 end V2E04
 
--- 訪問済み集合は増える
+-- 05　訪問済み集合は増える
 namespace V2E05
 
 theorem insert_mono {α : Type} (V W : Set α) (x : α)
@@ -53,7 +52,7 @@ theorem insert_mono {α : Type} (V W : Set α) (x : α)
 
 end V2E05
 
--- 像と逆像
+-- 06　像と逆像
 namespace V2E06
 
 theorem image_preimage_subset {α β : Type} (f : α → β) (B : Set β) :
@@ -62,7 +61,7 @@ theorem image_preimage_subset {α β : Type} (f : α → β) (B : Set β) :
 
 end V2E06
 
--- 有限集合：filter の仕様
+-- 07　有限集合：filter の仕様
 namespace V2E07
 
 theorem filtered_mem {α : Type} (U : Finset α)
@@ -72,7 +71,7 @@ theorem filtered_mem {α : Type} (U : Finset α)
 
 end V2E07
 
--- Set と Finset を接続する
+-- 08　Set と Finset を接続する
 namespace V2E08
 
 theorem restrict_set {α : Type} (U : Finset α) (V : Set α) :
@@ -81,7 +80,7 @@ theorem restrict_set {α : Type} (U : Finset α) (V : Set α) :
 
 end V2E08
 
--- 有限型全体を列挙する
+-- 09　有限型全体を列挙する
 namespace V2E09
 
 theorem enumerate_all {α : Type} [Fintype α] :
@@ -90,7 +89,7 @@ theorem enumerate_all {α : Type} [Fintype α] :
 
 end V2E09
 
--- 包含から濃度の比較へ
+-- 10　包含から濃度の比較へ
 namespace V2E10
 
 theorem card_mono {α : Type} (A B : Finset α)
@@ -99,7 +98,7 @@ theorem card_mono {α : Type} (A B : Finset α)
 
 end V2E10
 
--- 差集合と単調性の反転
+-- 11　差集合と単調性の反転
 namespace V2E11
 
 theorem remaining_antitone {α : Type} [DecidableEq α]
@@ -108,7 +107,7 @@ theorem remaining_antitone {α : Type} [DecidableEq α]
 
 end V2E11
 
--- リストから有限集合へ
+-- 12　リストから有限集合へ
 namespace V2E12
 
 theorem toFinset_append_eq {α : Type} [DecidableEq α]
@@ -117,7 +116,7 @@ theorem toFinset_append_eq {α : Type} [DecidableEq α]
 
 end V2E12
 
--- 有限遷移集合から後続を抽出する
+-- 13　有限遷移集合から後続を抽出する
 namespace V2E13
 
 theorem dest_support {Q A : Type} [DecidableEq Q] [DecidableEq A]
@@ -128,12 +127,12 @@ theorem dest_support {Q A : Type} [DecidableEq Q] [DecidableEq A]
 
 end V2E13
 
--- 有限集合のリスト化と選択
+-- 14　有限集合のリスト化と選択
 namespace V2E14
 
 noncomputable def enumerate {α : Type} [DecidableEq α] (U : Finset α) : List α :=
   Classical.choose (show ∃ xs : List α, xs.toFinset = U ∧ xs.Nodup from
-    ⟨U.toList, by simp, Finset.nodup_toList _⟩)
+    ⟨U.toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
 
 theorem enumerate_spec {α : Type} [DecidableEq α] (U : Finset α) :
     (enumerate U).toFinset = U ∧ (enumerate U).Nodup := by

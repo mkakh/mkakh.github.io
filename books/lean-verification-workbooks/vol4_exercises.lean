@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.4 モナド・停止性測度
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。sorry は解答を記入する箇所。
+-- Vol.4。各 namespace は独立。検証環境は README.txt を参照。
 
--- Option の合成：成功と失敗
+-- 01　Option の合成：成功と失敗
 namespace V4E01
 
 theorem bind_success {α β : Type} (u : Option α) (f : α → Option β) (b : β)
@@ -18,7 +17,7 @@ theorem bind_success {α β : Type} (u : Option α) (f : α → Option β) (b : 
 
 end V4E01
 
--- Option の合成：途中で失敗
+-- 02　Option の合成：途中で失敗
 namespace V4E02
 
 theorem fold_fail_head {X S : Type} (f : S → X → Option S)
@@ -28,7 +27,7 @@ theorem fold_fail_head {X S : Type} (f : S → X → Option S)
 
 end V4E02
 
--- foldlM の成功と不変条件
+-- 03　foldlM の成功と不変条件
 namespace V4E03
 
 theorem foldlM_preserves {X S : Type}
@@ -39,7 +38,7 @@ theorem foldlM_preserves {X S : Type}
 
 end V4E03
 
--- 成功したときだけ成り立つ性質
+-- 04　成功したときだけ成り立つ性質
 namespace V4E04
 
 theorem foldlM_sound {X S : Type} (f : S → X → Option S)
@@ -50,7 +49,7 @@ theorem foldlM_sound {X S : Type} (f : S → X → Option S)
 
 end V4E04
 
--- 有限集合から要素を除くと厳密に減る
+-- 05　有限集合から要素を除くと厳密に減る
 namespace V4E05
 
 theorem erase_decreases {α : Type} [DecidableEq α]
@@ -59,7 +58,7 @@ theorem erase_decreases {α : Type} [DecidableEq α]
 
 end V4E05
 
--- 未訪問集合の厳密な減少
+-- 06　未訪問集合の厳密な減少
 namespace V4E06
 
 theorem remaining_decreases {α : Type} [DecidableEq α]
@@ -70,7 +69,7 @@ theorem remaining_decreases {α : Type} [DecidableEq α]
 
 end V4E06
 
--- Set で管理する visited の測度
+-- 07　Set で管理する visited の測度
 namespace V4E07
 
 noncomputable def remaining {α : Type} (U : Finset α) (V : Set α) : Finset α := by
@@ -84,7 +83,7 @@ theorem remaining_insert_lt {α : Type} (U : Finset α) (V : Set α)
 
 end V4E07
 
--- DFS の状態に依存する減少測度
+-- 08　実際の DFS 型の減少測度
 namespace V4E08
 
 noncomputable def remaining {Q : Type} (U : Finset Q) (c : Q) (V : Set Q) : Nat := by
@@ -98,7 +97,7 @@ theorem remaining_child_lt {Q : Type} (U : Finset Q) (c d : Q)
 
 end V4E08
 
--- 後続リストに限定した monadic fold の全域性
+-- 09　後続リストに限定した monadic fold の全域性
 namespace V4E09
 
 theorem foldlM_total {X S : Type} (f : S → X → Option S)

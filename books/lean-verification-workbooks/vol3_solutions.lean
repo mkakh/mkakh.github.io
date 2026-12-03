@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.3 帰納法・fold・不変条件
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。全解答をコンパイル確認済み。
+-- Vol.3。各 namespace は独立。検証環境は README.txt を参照。
 
--- アキュムレータを一般化する
+-- 01　アキュムレータを一般化する
 namespace V3E01
 
 def collectRev {α : Type} : List α → List α → List α
@@ -24,7 +23,7 @@ theorem collectRev_spec {α : Type} (xs acc : List α) :
 
 end V3E01
 
--- 強い帰納法：任意の小さい値
+-- 02　強い帰納法と再帰的な定理証明
 namespace V3E02
 
 theorem strong_rule (P : Nat → Prop)
@@ -32,9 +31,17 @@ theorem strong_rule (P : Nat → Prop)
   induction n using Nat.strongRecOn with
   | ind n ih => exact step n ih
 
+
+theorem strong_rule_rec (P : Nat → Prop)
+    (step : ∀ n, (∀ m, m < n → P m) → P n) (n : Nat) : P n := by
+  exact step n (fun m hm => strong_rule_rec P step m)
+termination_by n
+decreasing_by
+  exact hm
+
 end V3E02
 
--- fold の基本不変条件
+-- 03　fold の基本不変条件
 namespace V3E03
 
 theorem foldl_preserves {X S : Type}
@@ -49,7 +56,7 @@ theorem foldl_preserves {X S : Type}
 
 end V3E03
 
--- 入力要素に条件がある fold
+-- 04　入力要素に条件がある fold
 namespace V3E04
 
 theorem foldl_local {X S : Type}
@@ -67,7 +74,7 @@ theorem foldl_local {X S : Type}
 
 end V3E04
 
--- 訪問済み集合の単調増加
+-- 05　訪問済み集合の単調増加
 namespace V3E05
 
 theorem fold_insert_mono {α : Type} [DecidableEq α]
@@ -82,7 +89,7 @@ theorem fold_insert_mono {α : Type} [DecidableEq α]
 
 end V3E05
 
--- fold が処理した全要素の記録
+-- 06　fold が処理した全要素の記録
 namespace V3E06
 
 theorem fold_insert_mem {α : Type} [DecidableEq α]
@@ -98,7 +105,7 @@ theorem fold_insert_mem {α : Type} [DecidableEq α]
 
 end V3E06
 
--- 出力リストの接頭辞保存
+-- 07　出力リストの接頭辞保存
 namespace V3E07
 
 theorem fold_output_prefix {α : Type} (xs out : List α) :
@@ -106,14 +113,14 @@ theorem fold_output_prefix {α : Type} (xs out : List α) :
   induction xs generalizing out with
   | nil => exact ⟨[], by simp⟩
   | cons x xs ih =>
-    obtain ⟨tail, ht⟩ := ih (out ++ [x])
+    rcases ih (out ++ [x]) with ⟨tail, ht⟩
     refine ⟨x :: tail, ?_⟩
     change xs.foldl (fun acc y => acc ++ [y]) (out ++ [x]) = out ++ (x :: tail)
     simpa [List.append_assoc] using ht
 
 end V3E07
 
--- 二つの不変条件を同時に保存
+-- 08　二つの不変条件を同時に保存
 namespace V3E08
 
 theorem pair_fold {X V O : Type}
@@ -130,7 +137,7 @@ theorem pair_fold {X V O : Type}
 
 end V3E08
 
--- foldlRecOn で不変条件を証明する
+-- 09　foldlRecOn で不変条件を証明する
 namespace V3E09
 
 theorem fold_rec {X S : Type} (xs : List X) (f : S → X → S)
@@ -143,7 +150,7 @@ theorem fold_rec {X S : Type} (xs : List X) (f : S → X → S)
 
 end V3E09
 
--- 二つの fold を関係づける
+-- 10　二つの fold を関係づける
 namespace V3E10
 
 theorem compare_fold {X S T : Type} (xs : List X)

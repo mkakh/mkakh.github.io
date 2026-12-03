@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.5 partial_fixpoint による DFS の形式検証
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。全解答をコンパイル確認済み。
+-- Vol.5。各 namespace は独立。検証環境は README.txt を参照。
 
--- partial_fixpoint の停止分岐
+-- 01　partial_fixpoint の停止分岐
 namespace V5E01
 
 def follow (next : Nat → Nat) (stop : Nat → Bool) (n : Nat) : Option Nat :=
@@ -22,7 +21,7 @@ theorem follow_stop (next : Nat → Nat) (stop : Nat → Bool) (n : Nat)
 
 end V5E01
 
--- partial_fixpoint の全域性を別途証明
+-- 02　partial_fixpoint の全域性：再帰的な定理証明
 namespace V5E02
 
 def follow (next : Nat → Nat) (stop : Nat → Bool) (n : Nat) : Option Nat :=
@@ -32,52 +31,59 @@ partial_fixpoint
 theorem follow_total (next : Nat → Nat) (stop : Nat → Bool)
     (dec : ∀ n, stop n = false → next n < n) (n : Nat) :
     ∃ r, follow next stop n = some r := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-    cases h : stop n with
-    | false =>
-      obtain ⟨r, hr⟩ := ih (next n) (dec n h)
-      refine ⟨r, ?_⟩
-      rw [follow.eq_1]
-      simpa [h] using hr
-    | true =>
-      refine ⟨n, ?_⟩
-      rw [follow.eq_1]
-      simp [h]
+  cases h : stop n with
+  | false =>
+    rcases follow_total next stop dec (next n) with ⟨r, hr⟩
+    refine ⟨r, ?_⟩
+    rw [follow.eq_1]
+    simpa [h] using hr
+  | true =>
+    refine ⟨n, ?_⟩
+    rw [follow.eq_1]
+    simp [h]
+termination_by n
+decreasing_by
+  exact dec n h
 
 end V5E02
 
--- 外側の強い帰納法と内側の fold を接続
+-- 03　有限集合の濃度を使った再帰的な定理証明
 namespace V5E03
 
-theorem children_total {Q : Type} [DecidableEq Q]
-    (rank : Q → Nat) (call : Q → Finset Q → Option (Finset Q))
-    (n : Nat) (children : List Q)
-    (IH : ∀ q, rank q < n → ∀ V, ∃ W, call q V = some W ∧ V ⊆ W)
-    (small : ∀ q ∈ children, rank q < n) (V : Finset Q) :
-    ∃ W, children.foldlM (fun seen q => call q seen) V = some W ∧ V ⊆ W := by
-  induction children generalizing V with
-  | nil => exact ⟨V, rfl, by intro x hx; exact hx⟩
-  | cons q qs ih =>
-    obtain ⟨W, hcall, hVW⟩ := IH q (small q (by simp)) V
-    have htail : ∀ x ∈ qs, rank x < n := by
-      intro x hx
-      exact small x (by simp [hx])
-    have rest : ∃ R, qs.foldlM (fun seen q => call q seen) W = some R ∧ W ⊆ R := by
-      apply ih; assumption
-    obtain ⟨R, hrest, hWR⟩ := rest
-    refine ⟨R, ?_, by intro x hx; exact hWR (hVW hx)⟩
-    simpa [List.foldlM_cons, hcall] using hrest
+theorem finite_rule {Q : Type} [DecidableEq Q] (P : Finset Q → Prop)
+    (step : ∀ U : Finset Q, (∀ x ∈ U, P (U.erase x)) → P U)
+    (U : Finset Q) : P U := by
+  apply step U
+  intro x hx
+  exact finite_rule P step (U.erase x)
+termination_by U.card
+decreasing_by
+  exact Finset.card_erase_lt_of_mem hx
 
 end V5E03
 
--- 更新された visited に依存する再帰呼出し
+-- 04　更新された visited に依存する再帰呼出し
 namespace V5E04
 
 noncomputable def step {Q : Type} (call : Q → Set Q → Option (Set Q))
     (W : Set Q) (q : Q) : Option (Set Q) := by
   classical
   exact if q ∉ W then call q W else some W
+
+theorem foldlM_total {X S : Type} (f : S → X → Option S)
+    (xs : List X) (P : S → Prop)
+    (step : ∀ x ∈ xs, ∀ s, P s → ∃ t, f s x = some t ∧ P t)
+    (s : S) (hs : P s) : ∃ t, xs.foldlM f s = some t ∧ P t := by
+  induction xs generalizing s with
+  | nil => exact ⟨s, rfl, hs⟩
+  | cons x xs ih =>
+    rcases step x List.mem_cons_self s hs with ⟨t, hstep, ht⟩
+    rcases ih (λ y hy u hu ↦ step y (List.mem_cons_of_mem x hy) u hu) t ht with
+      ⟨u, htail, hu⟩
+    exists u
+    constructor
+    · simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    · exact hu
 
 theorem dynamic_children {Q : Type} (B : Set Q) (children : List Q)
     (call : Q → Set Q → Option (Set Q)) (rank : Q → Set Q → Nat) (n : Nat)
@@ -86,24 +92,16 @@ theorem dynamic_children {Q : Type} (B : Set Q) (children : List Q)
     (V : Set Q) (hV : B ⊆ V) :
     ∃ R, children.foldlM (step call) V = some R ∧ B ⊆ R := by
   classical
-  induction children generalizing V with
-  | nil => exact ⟨V, rfl, hV⟩
-  | cons q qs ih =>
-    have hstep : ∃ W, step call V q = some W ∧ B ⊆ W := by
-      by_cases fresh : q ∉ V
-      · obtain ⟨W, hw, hg⟩ := IH q V (small q List.mem_cons_self V hV fresh)
-        exact ⟨W, by simpa [step, fresh] using hw, hV.trans hg⟩
-      · exact ⟨V, by simp [step, fresh], hV⟩
-    obtain ⟨W, hw, hBW⟩ := hstep
-    have tailSmall : ∀ x ∈ qs, ∀ T, B ⊆ T → x ∉ T → rank x T < n := by
-      intro x hx T hBT hf
-      exact small x (List.mem_cons_of_mem q hx) T hBT hf
-    obtain ⟨R, hr, hBR⟩ := ih tailSmall W hBW
-    exact ⟨R, by simpa [List.foldlM_cons, hw] using hr, hBR⟩
+  apply foldlM_total (step call) children (fun W => B ⊆ W) ?_ V hV
+  intro q hq W hBW
+  by_cases fresh : q ∉ W
+  · rcases IH q W (small q hq W hBW fresh) with ⟨R, hr, hg⟩
+    exact ⟨R, by simpa only [step, ite_eq_left fresh] using hr, hBW.trans hg⟩
+  · exact ⟨W, by simp only [step, ite_eq_right fresh], hBW⟩
 
 end V5E04
 
--- 外側の IH を各 DFS ステップに適用する
+-- 05　外側の IH を各 DFS ステップに適用する
 namespace V5E05
 
 noncomputable def step {Q A : Type}
@@ -124,17 +122,17 @@ theorem step_preserves {Q A : Type} (B : Set Q) (tr : List A)
     ∃ t, step call tr r e = some t ∧ B ⊆ t.1 := by
   classical
   by_cases fresh : e.2 ∉ r.1
-  · obtain ⟨t, ht, hg⟩ := IH e.2 (tr ++ [e.1]) r.1 r.2 (small fresh)
+  · rcases IH e.2 (tr ++ [e.1]) r.1 r.2 (small fresh) with ⟨t, ht, hg⟩
     have keeps : B ⊆ t.1 := hb.trans ((Set.subset_insert _ _).trans hg)
-    exact ⟨t, by simpa [step, fresh] using ht, keeps⟩
-  · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp [step, fresh], hb⟩
+    exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht, keeps⟩
+  · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh], hb⟩
 
 end V5E05
 
--- 総合課題：DFS の全域性と visited の保存
+-- 06　総合課題：元の DFS の全域性と visited の保存
 namespace V5E06
 
-/-- 有限遷移系。探索の全域性に well_formed を仮定しない。 -/
+/-- 有限遷移系。全域性の証明に well_formed を仮定しない。 -/
 structure lts (Q A : Type) where
   states : Finset Q
   actions : Finset A
@@ -144,12 +142,13 @@ structure lts (Q A : Type) where
 /-- 訪問済み集合と、順序を保つトレース出力。 -/
 abbrev dfs_state (Q A : Type) := Set Q × List (List A)
 
+namespace lts
 
 variable {Q A : Type}
 
 open Classical
-noncomputable local instance : DecidableEq Q := Classical.typeDecidableEq Q
-noncomputable local instance : DecidableEq A := Classical.typeDecidableEq A
+noncomputable local instance : DecidableEq Q := typeDecidableEq Q
+noncomputable local instance : DecidableEq A := typeDecidableEq A
 attribute [local instance] propDecidable
 
 noncomputable def well_formed (M : lts Q A) : Prop :=
@@ -157,23 +156,21 @@ noncomputable def well_formed (M : lts Q A) : Prop :=
     s ∈ M.states ∧ a ∈ M.actions ∧ d ∈ M.states
 
 noncomputable def succ (M : lts Q A) (current : Q) : Finset (A × Q) := by
-  classical
-  exact (M.trans.filter (fun t => t.1 = current)).image (fun t => (t.2.1, t.2.2))
+  exact (M.trans.filter (λ t ↦ t.1 = current)).image (λ t ↦ (t.2.1, t.2.2))
 
 noncomputable def nexts (M : lts Q A) (current : Q) : List (A × Q) := by
-  classical
-  exact Classical.choose (show ∃ xs : List (A × Q),
+  exact choose (show ∃ xs : List (A × Q),
     xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
 
 /-! ## 探索アルゴリズム
 入口で current を訪問済みにし、後続を左から順に処理する。
-全域性の証明と成功結果の取り出しは、以下で別に扱う。 -/
+停止性の証明と成功結果の取り出しは、定義とは別の定理として扱う。 -/
 noncomputable def search (M : lts Q A) (current : Q)
     (trace : List A) (visited : Set Q) (output : List (List A)) : Option (dfs_state Q A) :=
   let nexts := nexts M current
   nexts.foldlM
-    (fun (visited, output) (act, dest) =>
+    (λ (visited, output) (act, dest) ↦
       if dest ∉ visited then
         search M dest (trace ++ [act]) visited output
       else
@@ -190,47 +187,41 @@ namespace Internal
 
 -- The finite support depends only on transitions, not on well_formed.
 noncomputable def support (M : lts Q A) : Finset Q := by
-  classical
-  exact M.trans.image (fun t => t.2.2)
+  exact M.trans.image (λ t ↦ t.2.2)
 
-noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : Nat := by
-  classical
-  exact ((support M).filter (fun q => q ∉ insert current V)).card
+noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : ℕ := by
+  exact ((support M).filter (λ q ↦ q ∉ insert current V)).card
 
 theorem nexts_spec (M : lts Q A) (current : Q) :
     (nexts M current).toFinset = succ M current ∧ (nexts M current).Nodup := by
-  classical
-  exact Classical.choose_spec (show ∃ xs : List (A × Q),
+  exact choose_spec (show ∃ xs : List (A × Q),
     xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
 
 theorem dest_support (M : lts Q A) (c : Q) (e : A × Q)
     (h : e ∈ nexts M c) : e.2 ∈ support M := by
-  classical
-  have hs : e ∈ succ M c := by
-    rw [← (nexts_spec M c).1]
-    exact List.mem_toFinset.mpr h
-  obtain ⟨t, ht, he⟩ := Finset.mem_image.mp hs
-  have ht' : t ∈ M.trans := (Finset.mem_filter.mp ht).1
-  exact Finset.mem_image.mpr ⟨t, ht', congrArg Prod.snd he⟩
+  rw [← List.mem_toFinset, (nexts_spec M c).1] at h
+  rcases Finset.mem_image.mp h with ⟨t, ht, rfl⟩
+  exact Finset.mem_image.mpr ⟨t, (Finset.mem_filter.mp ht).1, rfl⟩
 
 theorem remaining_lt (M : lts Q A) (c d : Q) (V W : Set Q)
     (hg : insert c V ⊆ W) (hd : d ∈ support M) (fresh : d ∉ W) :
     remaining M d W < remaining M c V := by
-  classical
-  let S := (support M).filter (fun q => q ∉ insert c V)
-  let T := (support M).filter (fun q => q ∉ insert d W)
+  let S := (support M).filter (λ q ↦ q ∉ insert c V)
+  let T := (support M).filter (λ q ↦ q ∉ insert d W)
   have hsub : T ⊆ S := by
-    have implication : ∀ q ∈ support M, q ∉ insert d W → q ∉ insert c V := by
-      intro q _hq hnotChild hparent
-      exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
-    exact Finset.monotone_filter_right (support M) implication
-  have hdS : d ∈ S := Finset.mem_filter.mpr ⟨hd, fun h => fresh (hg h)⟩
-  have hdT : d ∉ T := by simp [T]
+    apply Finset.monotone_filter_right
+    intro q _hq hnotChild hparent
+    exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
   -- 包含だけでなく、新しい訪問先 d が確実に一つ消える。
-  have hproper : T ⊂ S := (Finset.ssubset_iff_of_subset hsub).mpr ⟨d, hdS, hdT⟩
   show T.card < S.card
-  exact Finset.card_lt_card hproper
+  apply Finset.card_lt_card
+  apply (Finset.ssubset_iff_of_subset hsub).mpr
+  exists d
+  constructor
+  · exact Finset.mem_filter.mpr ⟨hd, λ h ↦ fresh (hg h)⟩
+  · simp only [T, Finset.mem_filter, Set.mem_insert_iff, true_or, not_true_eq_false,
+      and_false, not_false_eq_true]
 
 -- 有限リスト上の全域性＋不変量。再帰の深さを制限する補助関数ではない。
 theorem foldlM_total {X S : Type} (f : S → X → Option S)
@@ -240,53 +231,45 @@ theorem foldlM_total {X S : Type} (f : S → X → Option S)
   induction xs generalizing s with
   | nil => exact ⟨s, rfl, hs⟩
   | cons x xs ih =>
-    obtain ⟨t, hstep, ht⟩ := step x (List.mem_cons_self) s hs
-    have tailStep : ∀ y ∈ xs, ∀ u, P u → ∃ v, f u y = some v ∧ P v := by
-      intro y hy u hu
-      exact step y (List.mem_cons_of_mem x hy) u hu
-    obtain ⟨u, htail, hu⟩ := ih tailStep t ht
-    have hfold : (x :: xs).foldlM f s = some u := by
-      simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
-    exact ⟨u, hfold, hu⟩
+    rcases step x List.mem_cons_self s hs with ⟨t, hstep, ht⟩
+    rcases ih (λ y hy u hu ↦ step y (List.mem_cons_of_mem x hy) u hu) t ht with
+      ⟨u, htail, hu⟩
+    exists u
+    constructor
+    · simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    · exact hu
 
 end Internal
 
-theorem search_total (M : lts Q A) (current : Q) (trace : List A)
-    (V : Set Q) (out : List (List A)) :
-    ∃ r, search M current trace V out = some r ∧ insert current V ⊆ r.1 := by
-  have byMeasure : ∀ n c tr W o, Internal.remaining M c W = n →
-      ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro c tr W o hmeasure
-      let base := insert c W
-      let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := fun r e =>
-        if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
-        else pure (r.1, r.2 ++ [tr ++ [e.1]])
-      have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
-          base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
-        intro e he r hbase
-        by_cases fresh : e.2 ∉ r.1
-        · have smaller : Internal.remaining M e.2 r.1 < n := by
-            calc
-              Internal.remaining M e.2 r.1 < Internal.remaining M c W :=
-                Internal.remaining_lt M c e.2 W r.1 hbase
-                  (Internal.dest_support M c e he) fresh
-              _ = n := hmeasure
-          obtain ⟨t, ht, hgrows⟩ :=
-            ih (Internal.remaining M e.2 r.1) smaller e.2 (tr ++ [e.1]) r.1 r.2 rfl
-          have keeps : base ⊆ t.1 := hbase.trans ((Set.subset_insert _ _).trans hgrows)
-          exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht, keeps⟩
-        · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
-      obtain ⟨r, hr, hgrows⟩ := Internal.foldlM_total step (nexts M c)
-        (fun r => base ⊆ r.1) preserves (base, o) (Set.Subset.refl base)
-      exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
-  exact byMeasure (Internal.remaining M current V) current trace V out rfl
+/-- 全入力で SOME が存在し、入口で付けた印を失わない。 -/
+theorem search_total (M : lts Q A) (c : Q) (tr : List A)
+    (W : Set Q) (o : List (List A)) :
+    ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
+  let base := insert c W
+  let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := λ r e ↦
+    if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
+    else pure (r.1, r.2 ++ [tr ++ [e.1]])
+  have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
+      base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
+    intro e he r hbase
+    by_cases fresh : e.2 ∉ r.1
+    · rcases search_total M e.2 (tr ++ [e.1]) r.1 r.2 with ⟨t, ht, hgrows⟩
+      exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht,
+        hbase.trans ((Set.subset_insert _ _).trans hgrows)⟩
+    · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
+  rcases Internal.foldlM_total step (nexts M c)
+    (λ r ↦ base ⊆ r.1) preserves (base, o) (Set.Subset.refl base) with ⟨r, hr, hgrows⟩
+  exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
+termination_by Internal.remaining M c W
+decreasing_by
+  exact Internal.remaining_lt M c e.2 W r.1 hbase
+    (Internal.dest_support M c e he) fresh
+
+end lts
 
 end V5E06
 
--- 成功結果の取り出しと foldlM の純粋化
+-- 07　成功結果の取り出しと foldlM の純粋化
 namespace V5E07
 
 noncomputable def result {S X : Type} (f : S → X → Option S)
@@ -296,20 +279,20 @@ noncomputable def result {S X : Type} (f : S → X → Option S)
 theorem pure_fold {S X : Type} (f : S → X → Option S)
     (total : ∀ s x, ∃ t, f s x = some t) (xs : List X) (s : S) :
     xs.foldlM f s = some (xs.foldl (result f total) s) := by
-  have each : f = fun s x => (pure (result f total s x) : Option S) := by
-    funext s x
-    exact Classical.choose_spec (total s x)
-  calc
-    xs.foldlM f s = xs.foldlM (fun t x => pure (result f total t x)) s := by
-      exact congrArg (fun g => xs.foldlM g s) each
-    _ = some (xs.foldl (result f total) s) := List.foldlM_pure
+  let step := result f total
+  change xs.foldlM f s = some (xs.foldl step s)
+  have each : f = (fun t x => (pure (step t x) : Option S)) := by
+    funext t x
+    exact Classical.choose_spec (total t x)
+  rw [each]
+  exact List.foldlM_pure
 
 end V5E07
 
--- 総合課題：成功結果から純粋な再帰方程式を導く
+-- 08　総合課題：成功結果から純粋な再帰方程式を導く
 namespace V5E08
 
-/-- 有限遷移系。探索の全域性に well_formed を仮定しない。 -/
+/-- 有限遷移系。全域性の証明に well_formed を仮定しない。 -/
 structure lts (Q A : Type) where
   states : Finset Q
   actions : Finset A
@@ -319,12 +302,13 @@ structure lts (Q A : Type) where
 /-- 訪問済み集合と、順序を保つトレース出力。 -/
 abbrev dfs_state (Q A : Type) := Set Q × List (List A)
 
+namespace lts
 
 variable {Q A : Type}
 
 open Classical
-noncomputable local instance : DecidableEq Q := Classical.typeDecidableEq Q
-noncomputable local instance : DecidableEq A := Classical.typeDecidableEq A
+noncomputable local instance : DecidableEq Q := typeDecidableEq Q
+noncomputable local instance : DecidableEq A := typeDecidableEq A
 attribute [local instance] propDecidable
 
 noncomputable def well_formed (M : lts Q A) : Prop :=
@@ -332,23 +316,21 @@ noncomputable def well_formed (M : lts Q A) : Prop :=
     s ∈ M.states ∧ a ∈ M.actions ∧ d ∈ M.states
 
 noncomputable def succ (M : lts Q A) (current : Q) : Finset (A × Q) := by
-  classical
-  exact (M.trans.filter (fun t => t.1 = current)).image (fun t => (t.2.1, t.2.2))
+  exact (M.trans.filter (λ t ↦ t.1 = current)).image (λ t ↦ (t.2.1, t.2.2))
 
 noncomputable def nexts (M : lts Q A) (current : Q) : List (A × Q) := by
-  classical
-  exact Classical.choose (show ∃ xs : List (A × Q),
+  exact choose (show ∃ xs : List (A × Q),
     xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
 
 /-! ## 探索アルゴリズム
 入口で current を訪問済みにし、後続を左から順に処理する。
-全域性の証明と成功結果の取り出しは、以下で別に扱う。 -/
+停止性の証明と成功結果の取り出しは、定義とは別の定理として扱う。 -/
 noncomputable def search (M : lts Q A) (current : Q)
     (trace : List A) (visited : Set Q) (output : List (List A)) : Option (dfs_state Q A) :=
   let nexts := nexts M current
   nexts.foldlM
-    (fun (visited, output) (act, dest) =>
+    (λ (visited, output) (act, dest) ↦
       if dest ∉ visited then
         search M dest (trace ++ [act]) visited output
       else
@@ -365,47 +347,41 @@ namespace Internal
 
 -- The finite support depends only on transitions, not on well_formed.
 noncomputable def support (M : lts Q A) : Finset Q := by
-  classical
-  exact M.trans.image (fun t => t.2.2)
+  exact M.trans.image (λ t ↦ t.2.2)
 
-noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : Nat := by
-  classical
-  exact ((support M).filter (fun q => q ∉ insert current V)).card
+noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : ℕ := by
+  exact ((support M).filter (λ q ↦ q ∉ insert current V)).card
 
 theorem nexts_spec (M : lts Q A) (current : Q) :
     (nexts M current).toFinset = succ M current ∧ (nexts M current).Nodup := by
-  classical
-  exact Classical.choose_spec (show ∃ xs : List (A × Q),
+  exact choose_spec (show ∃ xs : List (A × Q),
     xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
 
 theorem dest_support (M : lts Q A) (c : Q) (e : A × Q)
     (h : e ∈ nexts M c) : e.2 ∈ support M := by
-  classical
-  have hs : e ∈ succ M c := by
-    rw [← (nexts_spec M c).1]
-    exact List.mem_toFinset.mpr h
-  obtain ⟨t, ht, he⟩ := Finset.mem_image.mp hs
-  have ht' : t ∈ M.trans := (Finset.mem_filter.mp ht).1
-  exact Finset.mem_image.mpr ⟨t, ht', congrArg Prod.snd he⟩
+  rw [← List.mem_toFinset, (nexts_spec M c).1] at h
+  rcases Finset.mem_image.mp h with ⟨t, ht, rfl⟩
+  exact Finset.mem_image.mpr ⟨t, (Finset.mem_filter.mp ht).1, rfl⟩
 
 theorem remaining_lt (M : lts Q A) (c d : Q) (V W : Set Q)
     (hg : insert c V ⊆ W) (hd : d ∈ support M) (fresh : d ∉ W) :
     remaining M d W < remaining M c V := by
-  classical
-  let S := (support M).filter (fun q => q ∉ insert c V)
-  let T := (support M).filter (fun q => q ∉ insert d W)
+  let S := (support M).filter (λ q ↦ q ∉ insert c V)
+  let T := (support M).filter (λ q ↦ q ∉ insert d W)
   have hsub : T ⊆ S := by
-    have implication : ∀ q ∈ support M, q ∉ insert d W → q ∉ insert c V := by
-      intro q _hq hnotChild hparent
-      exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
-    exact Finset.monotone_filter_right (support M) implication
-  have hdS : d ∈ S := Finset.mem_filter.mpr ⟨hd, fun h => fresh (hg h)⟩
-  have hdT : d ∉ T := by simp [T]
+    apply Finset.monotone_filter_right
+    intro q _hq hnotChild hparent
+    exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
   -- 包含だけでなく、新しい訪問先 d が確実に一つ消える。
-  have hproper : T ⊂ S := (Finset.ssubset_iff_of_subset hsub).mpr ⟨d, hdS, hdT⟩
   show T.card < S.card
-  exact Finset.card_lt_card hproper
+  apply Finset.card_lt_card
+  apply (Finset.ssubset_iff_of_subset hsub).mpr
+  exists d
+  constructor
+  · exact Finset.mem_filter.mpr ⟨hd, λ h ↦ fresh (hg h)⟩
+  · simp only [T, Finset.mem_filter, Set.mem_insert_iff, true_or, not_true_eq_false,
+      and_false, not_false_eq_true]
 
 -- 有限リスト上の全域性＋不変量。再帰の深さを制限する補助関数ではない。
 theorem foldlM_total {X S : Type} (f : S → X → Option S)
@@ -415,269 +391,254 @@ theorem foldlM_total {X S : Type} (f : S → X → Option S)
   induction xs generalizing s with
   | nil => exact ⟨s, rfl, hs⟩
   | cons x xs ih =>
-    obtain ⟨t, hstep, ht⟩ := step x (List.mem_cons_self) s hs
-    have tailStep : ∀ y ∈ xs, ∀ u, P u → ∃ v, f u y = some v ∧ P v := by
-      intro y hy u hu
-      exact step y (List.mem_cons_of_mem x hy) u hu
-    obtain ⟨u, htail, hu⟩ := ih tailStep t ht
-    have hfold : (x :: xs).foldlM f s = some u := by
-      simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
-    exact ⟨u, hfold, hu⟩
+    rcases step x List.mem_cons_self s hs with ⟨t, hstep, ht⟩
+    rcases ih (λ y hy u hu ↦ step y (List.mem_cons_of_mem x hy) u hu) t ht with
+      ⟨u, htail, hu⟩
+    exists u
+    constructor
+    · simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    · exact hu
 
 end Internal
 
-theorem search_total (M : lts Q A) (current : Q) (trace : List A)
-    (V : Set Q) (out : List (List A)) :
-    ∃ r, search M current trace V out = some r ∧ insert current V ⊆ r.1 := by
-  have byMeasure : ∀ n c tr W o, Internal.remaining M c W = n →
-      ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro c tr W o hmeasure
-      let base := insert c W
-      let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := fun r e =>
-        if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
-        else pure (r.1, r.2 ++ [tr ++ [e.1]])
-      have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
-          base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
-        intro e he r hbase
-        by_cases fresh : e.2 ∉ r.1
-        · have smaller : Internal.remaining M e.2 r.1 < n := by
-            calc
-              Internal.remaining M e.2 r.1 < Internal.remaining M c W :=
-                Internal.remaining_lt M c e.2 W r.1 hbase
-                  (Internal.dest_support M c e he) fresh
-              _ = n := hmeasure
-          obtain ⟨t, ht, hgrows⟩ :=
-            ih (Internal.remaining M e.2 r.1) smaller e.2 (tr ++ [e.1]) r.1 r.2 rfl
-          have keeps : base ⊆ t.1 := hbase.trans ((Set.subset_insert _ _).trans hgrows)
-          exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht, keeps⟩
-        · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
-      obtain ⟨r, hr, hgrows⟩ := Internal.foldlM_total step (nexts M c)
-        (fun r => base ⊆ r.1) preserves (base, o) (Set.Subset.refl base)
-      exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
-  exact byMeasure (Internal.remaining M current V) current trace V out rfl
-
-/-- 全域性の証明の後でのみ Option から取り出す。既定値は使わない。 -/
-noncomputable def search_result (M : lts Q A) (c : Q) (tr : List A)
-    (V : Set Q) (out : List (List A)) : dfs_state Q A :=
-  Classical.choose (search_total M c tr V out)
-
-theorem search_eq_some_result (M : lts Q A) (c : Q) (tr : List A)
-    (V : Set Q) (out : List (List A)) :
-    search M c tr V out = some (search_result M c tr V out) :=
-  (Classical.choose_spec (search_total M c tr V out)).1
-
-theorem search_result_grows (M : lts Q A) (c : Q) (tr : List A)
-    (V : Set Q) (out : List (List A)) :
-    insert c V ⊆ (search_result M c tr V out).1 :=
-  (Classical.choose_spec (search_total M c tr V out)).2
-
-theorem search_result_eq (M : lts Q A) (c : Q) (trace : List A)
-    (V : Set Q) (out : List (List A)) :
-    search_result M c trace V out =
-      (nexts M c).foldl (fun r e =>
-        if e.2 ∉ r.1 then search_result M e.2 (trace ++ [e.1]) r.1 r.2
-        else (r.1, r.2 ++ [trace ++ [e.1]])) (insert c V, out) := by
-  let step : dfs_state Q A → A × Q → dfs_state Q A := fun r e =>
-    if e.2 ∉ r.1 then search_result M e.2 (trace ++ [e.1]) r.1 r.2
-    else (r.1, r.2 ++ [trace ++ [e.1]])
-  have each : (fun (r : dfs_state Q A) (e : A × Q) =>
-      if e.2 ∉ r.1 then search M e.2 (trace ++ [e.1]) r.1 r.2
-      else pure (r.1, r.2 ++ [trace ++ [e.1]])) =
-      (fun r e => (pure (step r e) : Option (dfs_state Q A))) := by
-    funext r e
+/-- 全入力で SOME が存在し、入口で付けた印を失わない。 -/
+theorem search_total (M : lts Q A) (c : Q) (tr : List A)
+    (W : Set Q) (o : List (List A)) :
+    ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
+  let base := insert c W
+  let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := λ r e ↦
+    if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
+    else pure (r.1, r.2 ++ [tr ++ [e.1]])
+  have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
+      base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
+    intro e he r hbase
     by_cases fresh : e.2 ∉ r.1
-    · simp only [ite_eq_left fresh, step, search_eq_some_result, Option.pure_def]
-    · simp only [ite_eq_right fresh, step]
-  have lifted : some (search_result M c trace V out) =
-      some ((nexts M c).foldl step (insert c V, out)) := by
-    calc
-      some (search_result M c trace V out) = search M c trace V out :=
-        (search_eq_some_result M c trace V out).symm
-      _ = (nexts M c).foldlM (fun r e => pure (step r e)) (insert c V, out) := by
-        rw [search.eq_1, each]
-      _ = some ((nexts M c).foldl step (insert c V, out)) := List.foldlM_pure
-  exact Option.some.inj lifted
-
-end V5E08
-
--- 総合課題：初期状態からの dfs も成功する
-namespace V5E09
-
-/-- 有限遷移系。探索の全域性に well_formed を仮定しない。 -/
-structure lts (Q A : Type) where
-  states : Finset Q
-  actions : Finset A
-  trans : Finset (Q × A × Q)
-  initial : Q
-
-/-- 訪問済み集合と、順序を保つトレース出力。 -/
-abbrev dfs_state (Q A : Type) := Set Q × List (List A)
-
-
-variable {Q A : Type}
-
-open Classical
-noncomputable local instance : DecidableEq Q := Classical.typeDecidableEq Q
-noncomputable local instance : DecidableEq A := Classical.typeDecidableEq A
-attribute [local instance] propDecidable
-
-noncomputable def well_formed (M : lts Q A) : Prop :=
-  M.initial ∈ M.states ∧ ∀ s a d, (s, a, d) ∈ M.trans →
-    s ∈ M.states ∧ a ∈ M.actions ∧ d ∈ M.states
-
-noncomputable def succ (M : lts Q A) (current : Q) : Finset (A × Q) := by
-  classical
-  exact (M.trans.filter (fun t => t.1 = current)).image (fun t => (t.2.1, t.2.2))
-
-noncomputable def nexts (M : lts Q A) (current : Q) : List (A × Q) := by
-  classical
-  exact Classical.choose (show ∃ xs : List (A × Q),
-    xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
-
-/-! ## 探索アルゴリズム
-入口で current を訪問済みにし、後続を左から順に処理する。
-全域性の証明と成功結果の取り出しは、以下で別に扱う。 -/
-noncomputable def search (M : lts Q A) (current : Q)
-    (trace : List A) (visited : Set Q) (output : List (List A)) : Option (dfs_state Q A) :=
-  let nexts := nexts M current
-  nexts.foldlM
-    (fun (visited, output) (act, dest) =>
-      if dest ∉ visited then
-        search M dest (trace ++ [act]) visited output
-      else
-        pure (visited, output ++ [trace ++ [act]]))
-    (insert current visited, output)
-partial_fixpoint
-
-/-- 初期状態から探索し、トレース出力を返す。 -/
-noncomputable def dfs (M : lts Q A) : Option (List (List A)) := do
-  let (_, output) ← search M M.initial [] ∅ []
-  pure output
-
-namespace Internal
-
--- The finite support depends only on transitions, not on well_formed.
-noncomputable def support (M : lts Q A) : Finset Q := by
-  classical
-  exact M.trans.image (fun t => t.2.2)
-
-noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : Nat := by
-  classical
-  exact ((support M).filter (fun q => q ∉ insert current V)).card
-
-theorem nexts_spec (M : lts Q A) (current : Q) :
-    (nexts M current).toFinset = succ M current ∧ (nexts M current).Nodup := by
-  classical
-  exact Classical.choose_spec (show ∃ xs : List (A × Q),
-    xs.toFinset = succ M current ∧ xs.Nodup from
-    ⟨(succ M current).toList, by simp, Finset.nodup_toList _⟩)
-
-theorem dest_support (M : lts Q A) (c : Q) (e : A × Q)
-    (h : e ∈ nexts M c) : e.2 ∈ support M := by
-  classical
-  have hs : e ∈ succ M c := by
-    rw [← (nexts_spec M c).1]
-    exact List.mem_toFinset.mpr h
-  obtain ⟨t, ht, he⟩ := Finset.mem_image.mp hs
-  have ht' : t ∈ M.trans := (Finset.mem_filter.mp ht).1
-  exact Finset.mem_image.mpr ⟨t, ht', congrArg Prod.snd he⟩
-
-theorem remaining_lt (M : lts Q A) (c d : Q) (V W : Set Q)
-    (hg : insert c V ⊆ W) (hd : d ∈ support M) (fresh : d ∉ W) :
-    remaining M d W < remaining M c V := by
-  classical
-  let S := (support M).filter (fun q => q ∉ insert c V)
-  let T := (support M).filter (fun q => q ∉ insert d W)
-  have hsub : T ⊆ S := by
-    have implication : ∀ q ∈ support M, q ∉ insert d W → q ∉ insert c V := by
-      intro q _hq hnotChild hparent
-      exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
-    exact Finset.monotone_filter_right (support M) implication
-  have hdS : d ∈ S := Finset.mem_filter.mpr ⟨hd, fun h => fresh (hg h)⟩
-  have hdT : d ∉ T := by simp [T]
-  -- 包含だけでなく、新しい訪問先 d が確実に一つ消える。
-  have hproper : T ⊂ S := (Finset.ssubset_iff_of_subset hsub).mpr ⟨d, hdS, hdT⟩
-  show T.card < S.card
-  exact Finset.card_lt_card hproper
-
--- 有限リスト上の全域性＋不変量。再帰の深さを制限する補助関数ではない。
-theorem foldlM_total {X S : Type} (f : S → X → Option S)
-    (xs : List X) (P : S → Prop)
-    (step : ∀ x ∈ xs, ∀ s, P s → ∃ t, f s x = some t ∧ P t)
-    (s : S) (hs : P s) : ∃ t, xs.foldlM f s = some t ∧ P t := by
-  induction xs generalizing s with
-  | nil => exact ⟨s, rfl, hs⟩
-  | cons x xs ih =>
-    obtain ⟨t, hstep, ht⟩ := step x (List.mem_cons_self) s hs
-    have tailStep : ∀ y ∈ xs, ∀ u, P u → ∃ v, f u y = some v ∧ P v := by
-      intro y hy u hu
-      exact step y (List.mem_cons_of_mem x hy) u hu
-    obtain ⟨u, htail, hu⟩ := ih tailStep t ht
-    have hfold : (x :: xs).foldlM f s = some u := by
-      simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
-    exact ⟨u, hfold, hu⟩
-
-end Internal
-
-theorem search_total (M : lts Q A) (current : Q) (trace : List A)
-    (V : Set Q) (out : List (List A)) :
-    ∃ r, search M current trace V out = some r ∧ insert current V ⊆ r.1 := by
-  have byMeasure : ∀ n c tr W o, Internal.remaining M c W = n →
-      ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
-    intro n
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      intro c tr W o hmeasure
-      let base := insert c W
-      let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := fun r e =>
-        if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
-        else pure (r.1, r.2 ++ [tr ++ [e.1]])
-      have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
-          base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
-        intro e he r hbase
-        by_cases fresh : e.2 ∉ r.1
-        · have smaller : Internal.remaining M e.2 r.1 < n := by
-            calc
-              Internal.remaining M e.2 r.1 < Internal.remaining M c W :=
-                Internal.remaining_lt M c e.2 W r.1 hbase
-                  (Internal.dest_support M c e he) fresh
-              _ = n := hmeasure
-          obtain ⟨t, ht, hgrows⟩ :=
-            ih (Internal.remaining M e.2 r.1) smaller e.2 (tr ++ [e.1]) r.1 r.2 rfl
-          have keeps : base ⊆ t.1 := hbase.trans ((Set.subset_insert _ _).trans hgrows)
-          exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht, keeps⟩
-        · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
-      obtain ⟨r, hr, hgrows⟩ := Internal.foldlM_total step (nexts M c)
-        (fun r => base ⊆ r.1) preserves (base, o) (Set.Subset.refl base)
-      exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
-  exact byMeasure (Internal.remaining M current V) current trace V out rfl
+    · rcases search_total M e.2 (tr ++ [e.1]) r.1 r.2 with ⟨t, ht, hgrows⟩
+      exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht,
+        hbase.trans ((Set.subset_insert _ _).trans hgrows)⟩
+    · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
+  rcases Internal.foldlM_total step (nexts M c)
+    (λ r ↦ base ⊆ r.1) preserves (base, o) (Set.Subset.refl base) with ⟨r, hr, hgrows⟩
+  exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
+termination_by Internal.remaining M c W
+decreasing_by
+  exact Internal.remaining_lt M c e.2 W r.1 hbase
+    (Internal.dest_support M c e he) fresh
 
 namespace Verification
 
 /-- 全域性の証明の後でのみ Option から取り出す。既定値は使わない。 -/
 noncomputable def search_result (M : lts Q A) (c : Q) (tr : List A)
     (V : Set Q) (out : List (List A)) : dfs_state Q A :=
-  Classical.choose (search_total M c tr V out)
+  choose (search_total M c tr V out)
 
 theorem search_eq_some_result (M : lts Q A) (c : Q) (tr : List A)
     (V : Set Q) (out : List (List A)) :
     search M c tr V out = some (search_result M c tr V out) :=
-  (Classical.choose_spec (search_total M c tr V out)).1
+  (choose_spec (search_total M c tr V out)).1
 
 theorem search_result_grows (M : lts Q A) (c : Q) (tr : List A)
     (V : Set Q) (out : List (List A)) :
     insert c V ⊆ (search_result M c tr V out).1 :=
-  (Classical.choose_spec (search_total M c tr V out)).2
+  (choose_spec (search_total M c tr V out)).2
+
+theorem search_result_eq (M : lts Q A) (c : Q) (trace : List A)
+    (V : Set Q) (out : List (List A)) :
+    search_result M c trace V out =
+      (nexts M c).foldl (λ r e ↦
+        if e.2 ∉ r.1 then search_result M e.2 (trace ++ [e.1]) r.1 r.2
+        else (r.1, r.2 ++ [trace ++ [e.1]])) (insert c V, out) := by
+  let step : dfs_state Q A → A × Q → dfs_state Q A := λ r e ↦
+    if e.2 ∉ r.1 then search_result M e.2 (trace ++ [e.1]) r.1 r.2
+    else (r.1, r.2 ++ [trace ++ [e.1]])
+  have each : (λ (r : dfs_state Q A) (e : A × Q) ↦
+      if e.2 ∉ r.1 then search M e.2 (trace ++ [e.1]) r.1 r.2
+      else pure (r.1, r.2 ++ [trace ++ [e.1]])) =
+      (λ r e ↦ (pure (step r e) : Option (dfs_state Q A))) := by
+    funext r e
+    by_cases fresh : e.2 ∉ r.1
+    · simp only [ite_eq_left fresh, step, search_eq_some_result, Option.pure_def]
+    · simp only [ite_eq_right fresh, step]
+  apply Option.some.inj
+  rw [← search_eq_some_result M c trace V out, search.eq_1, each]
+  exact List.foldlM_pure
 
 end Verification
 
+end lts
+
+end V5E08
+
+-- 09　総合課題：成功結果の一意性と dfs の全域性
+namespace V5E09
+
+/-- 有限遷移系。全域性の証明に well_formed を仮定しない。 -/
+structure lts (Q A : Type) where
+  states : Finset Q
+  actions : Finset A
+  trans : Finset (Q × A × Q)
+  initial : Q
+
+/-- 訪問済み集合と、順序を保つトレース出力。 -/
+abbrev dfs_state (Q A : Type) := Set Q × List (List A)
+
+namespace lts
+
+variable {Q A : Type}
+
+open Classical
+noncomputable local instance : DecidableEq Q := typeDecidableEq Q
+noncomputable local instance : DecidableEq A := typeDecidableEq A
+attribute [local instance] propDecidable
+
+noncomputable def well_formed (M : lts Q A) : Prop :=
+  M.initial ∈ M.states ∧ ∀ s a d, (s, a, d) ∈ M.trans →
+    s ∈ M.states ∧ a ∈ M.actions ∧ d ∈ M.states
+
+noncomputable def succ (M : lts Q A) (current : Q) : Finset (A × Q) := by
+  exact (M.trans.filter (λ t ↦ t.1 = current)).image (λ t ↦ (t.2.1, t.2.2))
+
+noncomputable def nexts (M : lts Q A) (current : Q) : List (A × Q) := by
+  exact choose (show ∃ xs : List (A × Q),
+    xs.toFinset = succ M current ∧ xs.Nodup from
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
+
+/-! ## 探索アルゴリズム
+入口で current を訪問済みにし、後続を左から順に処理する。
+停止性の証明と成功結果の取り出しは、定義とは別の定理として扱う。 -/
+noncomputable def search (M : lts Q A) (current : Q)
+    (trace : List A) (visited : Set Q) (output : List (List A)) : Option (dfs_state Q A) :=
+  let nexts := nexts M current
+  nexts.foldlM
+    (λ (visited, output) (act, dest) ↦
+      if dest ∉ visited then
+        search M dest (trace ++ [act]) visited output
+      else
+        pure (visited, output ++ [trace ++ [act]]))
+    (insert current visited, output)
+partial_fixpoint
+
+/-- 初期状態から探索し、トレース出力を返す。 -/
+noncomputable def dfs (M : lts Q A) : Option (List (List A)) := do
+  let (_, output) ← search M M.initial [] ∅ []
+  pure output
+
+namespace Internal
+
+-- The finite support depends only on transitions, not on well_formed.
+noncomputable def support (M : lts Q A) : Finset Q := by
+  exact M.trans.image (λ t ↦ t.2.2)
+
+noncomputable def remaining (M : lts Q A) (current : Q) (V : Set Q) : ℕ := by
+  exact ((support M).filter (λ q ↦ q ∉ insert current V)).card
+
+theorem nexts_spec (M : lts Q A) (current : Q) :
+    (nexts M current).toFinset = succ M current ∧ (nexts M current).Nodup := by
+  exact choose_spec (show ∃ xs : List (A × Q),
+    xs.toFinset = succ M current ∧ xs.Nodup from
+    ⟨(succ M current).toList, by simp only [Finset.toList_toFinset], Finset.nodup_toList _⟩)
+
+theorem dest_support (M : lts Q A) (c : Q) (e : A × Q)
+    (h : e ∈ nexts M c) : e.2 ∈ support M := by
+  rw [← List.mem_toFinset, (nexts_spec M c).1] at h
+  rcases Finset.mem_image.mp h with ⟨t, ht, rfl⟩
+  exact Finset.mem_image.mpr ⟨t, (Finset.mem_filter.mp ht).1, rfl⟩
+
+theorem remaining_lt (M : lts Q A) (c d : Q) (V W : Set Q)
+    (hg : insert c V ⊆ W) (hd : d ∈ support M) (fresh : d ∉ W) :
+    remaining M d W < remaining M c V := by
+  let S := (support M).filter (λ q ↦ q ∉ insert c V)
+  let T := (support M).filter (λ q ↦ q ∉ insert d W)
+  have hsub : T ⊆ S := by
+    apply Finset.monotone_filter_right
+    intro q _hq hnotChild hparent
+    exact hnotChild (Set.mem_insert_of_mem d (hg hparent))
+  -- 包含だけでなく、新しい訪問先 d が確実に一つ消える。
+  show T.card < S.card
+  apply Finset.card_lt_card
+  apply (Finset.ssubset_iff_of_subset hsub).mpr
+  exists d
+  constructor
+  · exact Finset.mem_filter.mpr ⟨hd, λ h ↦ fresh (hg h)⟩
+  · simp only [T, Finset.mem_filter, Set.mem_insert_iff, true_or, not_true_eq_false,
+      and_false, not_false_eq_true]
+
+-- 有限リスト上の全域性＋不変量。再帰の深さを制限する補助関数ではない。
+theorem foldlM_total {X S : Type} (f : S → X → Option S)
+    (xs : List X) (P : S → Prop)
+    (step : ∀ x ∈ xs, ∀ s, P s → ∃ t, f s x = some t ∧ P t)
+    (s : S) (hs : P s) : ∃ t, xs.foldlM f s = some t ∧ P t := by
+  induction xs generalizing s with
+  | nil => exact ⟨s, rfl, hs⟩
+  | cons x xs ih =>
+    rcases step x List.mem_cons_self s hs with ⟨t, hstep, ht⟩
+    rcases ih (λ y hy u hu ↦ step y (List.mem_cons_of_mem x hy) u hu) t ht with
+      ⟨u, htail, hu⟩
+    exists u
+    constructor
+    · simp only [List.foldlM_cons, hstep, Option.bind_eq_bind, Option.bind_some, htail]
+    · exact hu
+
+end Internal
+
+/-- 全入力で SOME が存在し、入口で付けた印を失わない。 -/
+theorem search_total (M : lts Q A) (c : Q) (tr : List A)
+    (W : Set Q) (o : List (List A)) :
+    ∃ r, search M c tr W o = some r ∧ insert c W ⊆ r.1 := by
+  let base := insert c W
+  let step : dfs_state Q A → A × Q → Option (dfs_state Q A) := λ r e ↦
+    if e.2 ∉ r.1 then search M e.2 (tr ++ [e.1]) r.1 r.2
+    else pure (r.1, r.2 ++ [tr ++ [e.1]])
+  have preserves : ∀ e ∈ nexts M c, ∀ r : dfs_state Q A,
+      base ⊆ r.1 → ∃ t, step r e = some t ∧ base ⊆ t.1 := by
+    intro e he r hbase
+    by_cases fresh : e.2 ∉ r.1
+    · rcases search_total M e.2 (tr ++ [e.1]) r.1 r.2 with ⟨t, ht, hgrows⟩
+      exact ⟨t, by simpa only [step, ite_eq_left fresh] using ht,
+        hbase.trans ((Set.subset_insert _ _).trans hgrows)⟩
+    · exact ⟨(r.1, r.2 ++ [tr ++ [e.1]]), by simp only [step, ite_eq_right fresh]; rfl, hbase⟩
+  rcases Internal.foldlM_total step (nexts M c)
+    (λ r ↦ base ⊆ r.1) preserves (base, o) (Set.Subset.refl base) with ⟨r, hr, hgrows⟩
+  exact ⟨r, (search.eq_1 M c tr W o).trans hr, hgrows⟩
+termination_by Internal.remaining M c W
+decreasing_by
+  exact Internal.remaining_lt M c e.2 W r.1 hbase
+    (Internal.dest_support M c e he) fresh
+
+namespace Verification
+
+/-- 全域性の証明の後でのみ Option から取り出す。既定値は使わない。 -/
+noncomputable def search_result (M : lts Q A) (c : Q) (tr : List A)
+    (V : Set Q) (out : List (List A)) : dfs_state Q A :=
+  choose (search_total M c tr V out)
+
+theorem search_eq_some_result (M : lts Q A) (c : Q) (tr : List A)
+    (V : Set Q) (out : List (List A)) :
+    search M c tr V out = some (search_result M c tr V out) :=
+  (choose_spec (search_total M c tr V out)).1
+
+theorem search_result_grows (M : lts Q A) (c : Q) (tr : List A)
+    (V : Set Q) (out : List (List A)) :
+    insert c V ⊆ (search_result M c tr V out).1 :=
+  (choose_spec (search_total M c tr V out)).2
+
+end Verification
+
+/-- search が返す結果では、入口の印と以前の visited が保持される。 -/
+theorem search_grows (M : lts Q A) (current : Q) (trace : List A)
+    (visited : Set Q) (output : List (List A)) (r : dfs_state Q A)
+    (hr : search M current trace visited output = some r) :
+    insert current visited ⊆ r.1 := by
+  rcases search_total M current trace visited output with ⟨result, hresult, grows⟩
+  rw [Option.some.inj (hresult.symm.trans hr)] at grows
+  exact grows
+
+/-- dfs もすべての遷移系で結果を返す。 -/
 theorem dfs_eq_some (M : lts Q A) :
     dfs M = some (Verification.search_result M M.initial [] ∅ []).2 := by
   simp only [dfs, Verification.search_eq_some_result, Option.bind_eq_bind,
     Option.bind_some, pure]
+
+end lts
 
 end V5E09

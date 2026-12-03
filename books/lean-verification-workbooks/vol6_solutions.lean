@@ -5,10 +5,9 @@ import Mathlib.Data.List.Monad
 import Mathlib.Data.Set.Lattice.Image
 import Mathlib.Tactic.Tauto
 
--- Vol.6 LTS・Simulation・言語包含
--- Lean 4.36.0・固定版 Mathlib 対応。各 namespace は独立。全解答をコンパイル確認済み。
+-- Vol.6。各 namespace は独立。検証環境は README.txt を参照。
 
--- 実行トレースの連結
+-- 01　実行トレースの連結
 namespace V6E01
 
 structure LTS (Q A : Type) where
@@ -29,7 +28,7 @@ theorem runs_append {Q A : Type} (M : LTS Q A)
 
 end V6E01
 
--- 実行中の不変条件
+-- 02　実行中の不変条件
 namespace V6E02
 
 structure LTS (Q A : Type) where
@@ -50,7 +49,7 @@ theorem run_invariant {Q A : Type} (M : LTS Q A) (P : Q → Prop)
 
 end V6E02
 
--- 前向き simulation の一歩
+-- 03　前向き simulation の一歩
 namespace V6E03
 
 structure LTS (Q A : Type) where
@@ -74,7 +73,7 @@ theorem map_sim {C B A : Type} (M : LTS C A) (N : LTS B A) (f : C → B)
 
 end V6E03
 
--- simulation を実行全体に持ち上げる
+-- 04　simulation を実行全体に持ち上げる
 namespace V6E04
 
 structure LTS (Q A : Type) where
@@ -95,13 +94,13 @@ theorem simulate_run {C B A : Type} (M : LTS C A) (N : LTS B A)
   induction hr generalizing b with
   | nil => exact ⟨b, Runs.nil b, hb⟩
   | cons hstep hrun ih =>
-    obtain ⟨b₁, hs, hR⟩ := H _ _ _ _ hb hstep
-    obtain ⟨b₂, ht, hR₂⟩ := ih b₁ hR
+    rcases H _ _ _ _ hb hstep with ⟨b₁, hs, hR⟩
+    rcases ih b₁ hR with ⟨b₂, ht, hR₂⟩
     exact ⟨b₂, Runs.cons hs ht, hR₂⟩
 
 end V6E04
 
--- 初期状態とトレース言語の包含
+-- 05　初期状態とトレース言語の包含
 namespace V6E05
 
 structure LTS (Q A : Type) where
@@ -122,8 +121,8 @@ theorem simulate_run {C B A : Type} (M : LTS C A) (N : LTS B A)
   induction hr generalizing b with
   | nil => exact ⟨b, Runs.nil b, hb⟩
   | cons hstep hrun ih =>
-    obtain ⟨b₁, hs, hR⟩ := H _ _ _ _ hb hstep
-    obtain ⟨b₂, ht, hR₂⟩ := ih b₁ hR
+    rcases H _ _ _ _ hb hstep with ⟨b₁, hs, hR⟩
+    rcases ih b₁ hR with ⟨b₂, ht, hR₂⟩
     exact ⟨b₂, Runs.cons hs ht, hR₂⟩
 
 def Language {Q A : Type} (M : LTS Q A) (Init : Set Q) : Set (List A) :=
@@ -133,14 +132,14 @@ theorem language_inclusion {C B A : Type} (M : LTS C A) (N : LTS B A)
     (R : C → B → Prop) (H : Sim M N R) (IC : Set C) (IB : Set B)
     (init : ∀ c ∈ IC, ∃ b ∈ IB, R c b) : Language M IC ⊆ Language N IB := by
   intro w hw
-  obtain ⟨c, c', hc, hr⟩ := hw
-  obtain ⟨b, hb, hR⟩ := init c hc
-  obtain ⟨b', hr', _⟩ := simulate_run M N R H hr b hR
+  rcases hw with ⟨c, c', hc, hr⟩
+  rcases init c hc with ⟨b, hb, hR⟩
+  rcases simulate_run M N R H hr b hR with ⟨b', hr', _⟩
   exact ⟨b, b', hb, hr'⟩
 
 end V6E05
 
--- 言語包含から安全性を移す
+-- 06　言語包含から安全性を移す
 namespace V6E06
 
 structure LTS (Q A : Type) where
@@ -163,18 +162,18 @@ theorem transfer_safety {C B A : Type} (M : LTS C A) (N : LTS B A)
 
 end V6E06
 
--- トレース射影と連結
+-- 07　トレース射影と連結
 namespace V6E07
 
 def project {A : Type} (keep : A → Bool) (w : List A) : List A := w.filter keep
 
 theorem project_append {A : Type} (keep : A → Bool) (u v : List A) :
     project keep (u ++ v) = project keep u ++ project keep v := by
-  simp [project, List.filter_append]
+  simp only [project, List.filter_append]
 
 end V6E07
 
--- 非観測ラベルを含む simulation
+-- 08　非観測ラベルを含む simulation
 namespace V6E08
 
 structure LTS (Q A : Type) where
@@ -203,8 +202,8 @@ theorem projected_sim {C B A : Type} (M : LTS C A) (N : LTS B A)
   induction h generalizing b with
   | nil => exact ⟨b, Runs.nil b, hb⟩
   | cons hs ht ih =>
-    obtain ⟨e, he, hrel⟩ := sim _ _ _ b hb hs
-    obtain ⟨z, hz, hr⟩ := ih e hrel
+    rcases sim _ _ _ b hb hs with ⟨e, he, hrel⟩
+    rcases ih e hrel with ⟨z, hz, hr⟩
     refine ⟨z, ?_, hr⟩
     have joined := append_runs N he hz
     simpa only [project, ← List.filter_append, List.singleton_append] using joined
