@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-BOOK = ROOT / 'books/lean-verification-workbooks'
+BOOK = ROOT / 'books/private/lean-verification-workbooks'
 MATHLIB_REV = 'fc4f59e577feb1a4956671bc04ac18aaaf8cd842'
 COUNTS = {2: 14, 3: 10, 4: 9, 5: 9, 6: 8}
 
