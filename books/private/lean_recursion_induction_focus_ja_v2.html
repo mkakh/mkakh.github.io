@@ -1,0 +1,101 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet"><title>Lean：再帰と帰納法の選び方</title><style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#202329;--muted:#646b72;--line:#dcdedc;--code:#f0f1ef;--accent:#145d64} @media(prefers-color-scheme:dark){:root{--bg:#17191c;--fg:#e7e9eb;--muted:#b0b7bf;--line:#41464c;--code:#24282d;--accent:#8ed4dc}} *{box-sizing:border-box} body{background:var(--bg);color:var(--fg);font:16px/1.85 system-ui,sans-serif;margin:0} main{max-width:840px;padding:35px 22px 70px;margin:auto} h1{font-size:clamp(25px,5vw,37px);line-height:1.35;margin:0 0 12px} h2{font-size:23px;margin:44px 0 12px;border-top:1px solid var(--line);padding-top:20px} h3{font-size:18px;margin:23px 0 8px} p{margin:9px 0 15px} a{color:var(--accent)} .small{font-size:13px;color:var(--muted)} .lead{font-size:18px} pre{background:var(--code);padding:14px 16px;border-radius:8px;overflow:auto;font:14px/1.65 ui-monospace,monospace;tab-size:2;white-space:pre} code{font:0.91em ui-monospace,monospace} pre code{font:inherit} table{border-collapse:collapse;width:100%;font-size:15px} th,td{border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;vertical-align:top} th{font-weight:650;color:var(--muted)} .scroll{overflow:auto} .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px} .pair pre{margin:5px 0} @media(max-width:620px){.pair{grid-template-columns:1fr} main{padding-top:24px}} .kicker{font-size:12px;font-weight:650;letter-spacing:.09em;color:var(--accent)} details{border-top:1px solid var(--line);padding:9px 0} summary{cursor:pointer;font-weight:600} .formula{font-family:ui-monospace,monospace;font-size:15px} nav{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+</style></head><body><main>
+<div class="kicker">LEAN 4 / 要点版</div><h1>再帰と帰納法の選び方</h1><p class="lead">まず、再帰そのものと停止性を保証する再帰を区別する。そのうえで、<strong>何を「小さい入力」とみなしているか。</strong></p>
+<nav><a href="#recursion">再帰と整礎再帰</a><a href="#map">全体像</a><a href="#struct">構造再帰</a><a href="#wf">整礎再帰</a><a href="#ind">帰納法の選択</a><a href="#dfs">DFS</a></nav>
+<section id="recursion"><h2>0. 再帰 vs 整礎再帰</h2>
+<p><strong>再帰（Recursion）は停止性を要求しない。整礎再帰（Well-founded recursion）は、整礎関係に従って再帰呼び出しを行う形式。</strong> 整礎再帰は、再帰全体の一般形ではなく、停止性を保証する再帰の一般的な枠組みである。</p>
+<pre>再帰（Recursion）
+├─ 整礎再帰（Well-founded recursion）
+│  ├─ 構造再帰（Structural recursion）
+│  │  └─ 自然数上の原始再帰の基本形
+│  ├─ 自然数上の既出値再帰
+│  ├─ 測度再帰
+│  └─ 辞書式再帰
+└─ 整礎的でない再帰（例：無限に自己呼び出しする再帰）</pre>
+<p class="small">この図は再帰を正当化する原理の一般性を表す。枝は互いに排他的ではなく、Lean の構造再帰と整礎再帰は別々の定義処理方式でもある。</p>
+<div class="pair"><div><h3>再帰だが整礎再帰ではない</h3><pre>partial def infIncr (n : Nat) : Nat :=
+  1 + infIncr n</pre><p>同じ入力への呼び出しが続く。整礎関係 <code>R</code> によって正当化するには <code>R n n</code> が必要になるが、そのような自己ループを整礎関係は許さない。</p></div><div><h3>整礎再帰</h3><pre>def countDown : Nat → Nat
+  | 0 => 0
+  | n + 1 => 1 + countDown n</pre><p><code>n+1 → n</code> では自然数の <code>&lt;</code> に従って狭義減少する。無限降下がないので、再帰呼び出しが無限に続くことはない。Lean はこの例を構造再帰として処理できる。</p></div></div>
+<div class="scroll"><table><thead><tr><th>再帰呼び出し</th><th>再帰</th><th>整礎再帰</th></tr></thead><tbody><tr><td><code>n+1 → n</code></td><td>○</td><td>○</td></tr><tr><td><code>n → n/2</code>（<code>n &gt; 0</code>）</td><td>○</td><td>○</td></tr><tr><td><code>n → n+1</code>（無条件）</td><td>○</td><td>×</td></tr><tr><td><code>n → n</code>（無条件）</td><td>○</td><td>×</td></tr></tbody></table></div>
+<p>形式的には、再帰呼び出し <code>f(x) → f(y)</code> ごとに <code>R y x</code> を要求し、<code>R</code> が整礎であることを保証する。整礎性とは、ここで扱う自然数などの例では無限降下ができないこと。Lean では <code>WellFounded R</code> が全要素の accessibility（到達可能な前者をたどる帰納的な性質）を表す。</p>
+<p><strong>停止性は整礎再帰の定義そのものではなく、整礎性と狭義減少から導かれる性質。</strong> 再帰以外の処理も停止することを前提とする。なお、<code>infIncr n = 1 + infIncr n</code> は自然数値の全域関数の等式としては成立しない。上の <code>partial def</code> は停止しない実行を表す例であり、その等式を論理上の定理として得るわけではない。</p>
+</section>
+<section id="map"><h2>1. まずこの表だけ</h2><div class="scroll"><table><thead><tr><th>小ささの基準</th><th>関数を定義する<br>Recursion</th><th>性質を証明する<br>Induction</th></tr></thead><tbody><tr><td>自然数の直前<br><code>n+1 → n</code></td><td>Primitive recursion<br>原始再帰</td><td>Ordinary induction<br>通常の帰納法</td></tr><tr><td>構成子の部分構造<br><code>x :: xs → xs</code></td><td>Structural recursion<br>構造再帰</td><td>Structural induction<br>構造帰納法</td></tr><tr><td>任意の小さい自然数<br><code>n → n/2</code></td><td>Course-of-values recursion<br>既出値再帰</td><td>Strong / Complete induction<br>強い／完全帰納法</td></tr><tr><td>測度の減少<br><code>μ(s') &lt; μ(s)</code></td><td>Measure-based recursion<br>測度再帰</td><td>Measure induction<br>測度帰納法</td></tr><tr><td>タプルの辞書式順序</td><td>Lexicographic recursion<br>辞書式再帰</td><td>Lexicographic induction<br>辞書式帰納法</td></tr><tr><td>任意の整礎関係<br><code>R y x</code></td><td>Well-founded recursion<br>整礎再帰</td><td>Well-founded induction<br>整礎帰納法</td></tr></tbody></table></div>
+<p>この表は整礎性を根拠とする再帰・帰納法に焦点を当てている。左の列が分類の基準。中央と右は目的の違い。同じ関係を使って、計算結果を構築するか、証明を構築するか。</p><pre>帰納的定義 inductive  → 型・命題を構成子で定義
+再帰       recursion  → 計算結果を構築
+帰納法     induction  → 証明を構築</pre>
+<details><summary>包含関係を確認する</summary><pre>任意の整礎関係を使う帰納法
+├─ 辞書式測度（自然数タプル）
+│  └─ 自然数値の測度
+│     └─ 強い帰納法（測度が恒等写像）
+│        └─ 通常の自然数帰納法（導出可能）
+└─ 構造帰納法（部分構造の関係を使う）
+   └─ 通常の自然数帰納法</pre><p>これは原理の特殊化・実現関係であって、論理的強さの厳密な包含ではない。通常と強い自然数帰納法は同値。自然数値の測度は <code>(μ(s), 0)</code> に埋め込める。一般の帰納型は必ずしも自然数のサイズ測度を持たない。</p><p>関数帰納法はこの図とは別の観点（実際の再帰呼び出しを使う）なので、4節で扱う。</p></details></section>
+<section id="struct"><h2>2. 原始再帰 vs 構造再帰</h2><p>Leanの文脈では、原始再帰は直接の再帰的構成要素を使う再帰子の基本形。構造再帰は、さらに深い部分項への呼び出しも許す。自然数も帰納型なので、次の二つは根本的に同じ発想。</p><div class="pair"><div><h3>自然数</h3><pre>def sumTo : Nat → Nat
+  | 0 => 0
+  | n + 1 => sumTo n + (n + 1)</pre><p><code>n+1</code> の構成要素 <code>n</code> に再帰。</p><pre>induction n with
+| zero => ...
+| succ n ih => ...</pre><p>IH：<code>P n</code></p></div><div><h3>リスト</h3><pre>def count : List Nat → Nat
+  | [] => 0
+  | _ :: xs => 1 + count xs</pre><p><code>x :: xs</code> の構成要素 <code>xs</code> に再帰。</p><pre>induction xs with
+| nil => ...
+| cons x xs ih => ...</pre><p>IH：<code>P xs</code></p></div></div>
+<p><strong>原始再帰と構造再帰の差は、単に Nat と List の差ではない。</strong> 例えば <code>fib (n+2)</code> が <code>fib (n+1)</code> と <code>fib n</code> を呼ぶのも、Leanでは構造再帰として扱える。直接の部分項だけを使う原始再帰の形式を超えている。</p><p class="small">計算可能性理論の primitive recursive function は、原始再帰と合成等で定義される関数のクラスを指す。ここで比較している再帰の記述形式とは区別する。</p></section>
+<section id="wf"><h2>3. 構造再帰 vs 整礎再帰</h2><p>ここが Lean で停止性を扱う際の中心的な区別。</p><div class="pair"><div><h3>構造再帰</h3><pre>def down : Nat → Nat
+  | 0 => 0
+  | n + 1 => 1 + down n</pre><p><code>n</code> はパターン <code>n+1</code> の部分項。構文から小ささを認識できる。</p></div><div><h3>整礎再帰</h3><pre>def halveSteps (n : Nat) : Nat :=
+  if h : n = 0 then 0
+  else 1 + halveSteps (n / 2)
+termination_by n
+decreasing_by omega</pre><p><code>n/2</code> はパターンから取得した部分項ではない。数学的に <code>n/2 &lt; n</code> を証明する。</p></div></div>
+<details><summary>「構造」とは何の構造か：部分項と実行列の区別</summary><pre>Nat の構成子による構造：
+3 = succ (succ (succ zero))
+
+halveSteps の実行列：
+20 → 10 → 5 → 2 → 1 → 0</pre><p>構造再帰の structure は、後者の実行列ではなく、前者のような <code>inductive</code> で与えられた入力の構造を指す。<code>n+2</code> のパターンから取得した <code>n</code> は深い部分項だが、<code>n/2</code> は計算で得る値なので、Lean の構造再帰検査が一般に部分項として認識するわけではない。数として小さいことは <code>n/2 &lt; n</code> で証明する。</p></details>
+<h3>整礎再帰の二つの部品</h3><pre>μ : S → W            -- 測度関数
+≺ : W → W → Prop     -- 整礎関係
+
+再帰呼び出し s → s' ごとに μ(s') ≺ μ(s) を証明</pre><p>Leanでは <code>termination_by</code> が μ を指定し、値域 W の <code>WellFoundedRelation</code> が比較関係を与える。<code>decreasing_by</code> で狭義減少を証明する。</p><div class="scroll"><table><thead><tr><th>測度の指定</th><th>値域 W</th><th>比較関係</th></tr></thead><tbody><tr><td><code>termination_by n</code></td><td>Nat</td><td>&lt;</td></tr><tr><td><code>termination_by xs.length</code></td><td>Nat</td><td>&lt;</td></tr><tr><td><code>termination_by p w =&gt; (p,w)</code></td><td>Nat × Nat</td><td>辞書式順序</td></tr></tbody></table></div>
+<details><summary>辞書式順序：phaseSteps の例</summary><pre>def phaseSteps : Nat → Nat → Nat
+  | 0, 0 => 0
+  | p + 1, 0 => 1 + phaseSteps p 3
+  | p, w + 1 => 1 + phaseSteps p w
+termination_by p w => (p, w)
+decreasing_by repeat' omega</pre><p><code>(2,0) → (1,3)</code> では、和は 2 から 4 に増えるが、辞書式順序では第一成分が減るのでよい。今回なら <code>4*p+w</code> でも減少する。</p><p>これらは整礎再帰の測度の選択であって、帰納法を適用したわけではない。</p></details></section>
+<section id="ind"><h2>4. 帰納法は IH の型で選ぶ</h2><p>同じ <code>halveSteps n ≤ n</code> を証明する場合でも、帰納法によって得られる仮定が異なる。</p><div class="scroll"><table><thead><tr><th>方法</th><th>帰納法の仮定（IH）</th></tr></thead><tbody><tr><td>通常の帰納法<br><code>induction n</code></td><td><code>ih : P k</code><br>ゴールは <code>P (k+1)</code></td></tr><tr><td>強い帰納法<br><code>induction n using Nat.strongRecOn</code></td><td><code>ih : ∀ m, m &lt; n → P m</code></td></tr><tr><td>関数帰納法<br><code>induction n using halveSteps.induct</code></td><td><code>ih : P (n / 2)</code><br>再帰する分岐の場合</td></tr><tr><td>一般の整礎帰納法<br><code>WellFounded.induction</code></td><td><code>ih : ∀ y, R y x → P y</code></td></tr></tbody></table></div>
+<h3>今回の強い帰納法</h3><pre>theorem halve_le_wf (n : Nat) : halveSteps n ≤ n := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    by_cases h : n = 0
+    · simp [h, halveSteps]
+    · have hlt : n / 2 &lt; n := by omega
+      have hb := ih (n / 2) hlt
+      rw [halveSteps]
+      simp only [h, dif_neg]
+      omega</pre><p><code>ih (n / 2) hlt</code> が核心。<code>n/2</code> の小ささを示す証明 <code>hlt</code> を渡して、そこでの性質を得る。</p><p><strong>関数帰納法は必要な IH を直接与える。</strong> <code>#check halveSteps.induct</code> で型を確認する。<code>fun_induction halveSteps n</code> も使える（標準では <code>.induct_unfolding</code> を利用し、ゴールの展開も試みる）。</p>
+<details><summary>なぜ再帰と帰納法は同じ recursor で書けるのか</summary><pre>Nat.rec
+  {motive : Nat → Sort u}
+  (zero : motive 0)
+  (succ : ∀ n, motive n → motive (n+1))
+  (t : Nat) : motive t</pre><div class="pair"><div><h3>計算を構築</h3><pre>def twice (n : Nat) : Nat :=
+  Nat.rec
+    (motive := λ _ ↦ Nat)
+    0
+    (λ _ prev ↦ prev + 2)
+    n</pre></div><div><h3>証明を構築</h3><pre>theorem zero_add_ok (n : Nat) :
+    0 + n = n :=
+  Nat.rec
+    (motive := λ n ↦ 0 + n = n)
+    rfl
+    (λ n ih ↦ by simp [ih])
+    n</pre></div></div><p>前者は <code>motive : Nat → Type</code>、後者は <code>motive : Nat → Prop</code>。再帰的に作る項がデータか証明かの違い。</p></details></section>
+<section id="dfs"><h2>5. DFSでは何を使っているのか</h2><p>今回の実験報告では、DFS本体は <code>partial_fixpoint</code> のまま。結果の存在を証明する <code>search_total</code> が再帰的な定理になっている。</p><pre>search_total ... := by
+  ...
+termination_by remaining M current visited
+decreasing_by ...</pre><p>ここで使っているのは、自然数値の測度による整礎再帰。戻り値が証明なので、数学的には測度帰納法による証明に相当する。</p><p>一方、DFS本体を普通の <code>def</code> と <code>termination_by</code> にする実験は未達成。測度の問題ではなく、fold途中の accumulator が入口の訪問済み集合を含むという不変条件が停止性ゴールに現れないことが問題だった。<code>where</code> は補題の配置を整理するだけで、その仮定を供給しない。</p><p>したがって、停止性を示す方法と、アルゴリズム自体を全域な通常再帰として定義する方法は区別する。</p></section>
+<details><summary>補足：別の分類軸</summary><p>Direct / mutual recursion は誰を呼ぶか、tail recursion は再帰呼び出しの後に処理が残るか、nested recursion は再帰結果を次の再帰呼び出しに使うか。停止性の根拠を分類するものではない。<code>sumList.loop</code> は構造再帰かつ直接再帰かつ末尾再帰。</p></details>
+<p class="small">参考：<a href="https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/">Lean Reference: Recursive Definitions</a> ／ <a href="https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/">TPIL: Induction and Recursion</a> ／ <a href="https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Tactic-Reference/">Tactic Reference</a>。コードは説明・比較用で、この環境に Lean がないため未コンパイル。DFSの記述はユーザー提供の実験報告に基づく。</p>
+</main></body></html>

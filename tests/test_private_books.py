@@ -20,6 +20,7 @@ class PrivateBooksTests(unittest.TestCase):
         links = {href for href, _ in index.links}
         self.assertTrue({'academic_english_composition_ja.html',
                          'algorithmic_problem_solving_ja.html',
+                         'lean_recursion_induction_focus_ja_v2.html',
                          *(name + '/' for name in WORKBOOKS)} <= links)
         for removed in ('lean_recursion_induction_ja.html', 'lean_recursion_induction_examples.lean'):
             self.assertFalse((PRIVATE / removed).exists())
