@@ -2,6 +2,12 @@ import Lean
 
 namespace RecursionLesson
 
+theorem from_wellFounded {α : Type} {r : α → α → Prop}
+    (wf : WellFounded r) (P : α → Prop)
+    (step : ∀ x, (∀ y, r y x → P y) → P x)
+    (x : α) : P x := by
+  exact wf.induction x step
+
 def twice : Nat → Nat
   | 0 => 0
   | n + 1 => twice n + 2

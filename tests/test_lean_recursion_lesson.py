@@ -1,4 +1,4 @@
-"""Concrete recursion lesson: runnable-source parity and teaching safeguards."""
+"""Well-founded induction comparison: runnable-source parity and teaching safeguards."""
 import os
 import re
 import subprocess
@@ -46,7 +46,7 @@ class RecursionLessonTests(unittest.TestCase):
     def test_exact_download_parity_and_no_proof_holes(self):
         lesson = Lesson(HTML.read_text())
         source = SOURCE.read_text()
-        self.assertGreaterEqual(len(lesson.runnable), 8)
+        self.assertEqual(len(lesson.runnable), 2)
         self.assertEqual('\n'.join(lesson.runnable), source)
         self.assertEqual(re.findall(r'^import .+$', source, re.M), ['import Lean'])
         self.assertTrue(source.startswith('import Lean\n'))
@@ -59,18 +59,20 @@ class RecursionLessonTests(unittest.TestCase):
     def test_concrete_progression_and_self_checks(self):
         text = HTML.read_text()
         page = Page(text)
-        ordered = ['start', 'eval', 'proof', 'list', 'strong', 'measure',
-                   'lex', 'wf', 'functional', 'choose', 'check', 'appendix']
+        ordered = ['answer', 'strength', 'nat', 'wf', 'instances',
+                   'structural', 'functional', 'map', 'check', 'appendix']
         self.assertEqual([i for i in page.ids if i in ordered], ordered)
-        self.assertEqual(Lesson(text).checks, 6)
-        self.assertEqual(text.count('<summary>答えと理由</summary>'), 6)
-        for term in ['3 → 2 → 1 → 0', '循環論法', 'generalizing done',
-                     '(2, 0) → (1, 5)', '和は', '整礎関係', 'fun_induction',
-                     'Prop', 'Type', 'Nat.rec', '意味ではありません']:
+        self.assertEqual(Lesson(text).checks, 5)
+        self.assertEqual(text.count('<summary>答えと理由</summary>'), 5)
+        for term in ['論理的な証明能力', 'IHの範囲', '対象・関係の一般性',
+                     '二重の普通の帰納法', '無限に降り続けられない',
+                     'すべての減少', 'WellFounded r', 'wf.induction',
+                     '一対一ではない', 'Q n', 'from_wellFounded']:
             self.assertIn(term, text)
+        self.assertLess(text.index('整礎帰納法は何が違う？'), text.index('def twice'))
         self.assertNotIn('既出の演習', text)
         self.assertNotIn('以前の会話', text)
-        self.assertIn('具体例で学ぶ再帰と帰納法', (BOOK / 'index.html').read_text())
+        self.assertIn('整礎帰納法は何が違う？', (BOOK / 'index.html').read_text())
         self.assertNotIn('省略箇所あり', (BOOK / 'index.html').read_text())
 
     def test_document_policy_and_local_links(self):
@@ -85,6 +87,8 @@ class RecursionLessonTests(unittest.TestCase):
         for href, download in page.links:
             if href.startswith('#'):
                 self.assertIn(href[1:], page.ids)
+            elif href.startswith('https://'):
+                self.assertTrue(href.startswith('https://lean-lang.org/'), href)
             else:
                 self.assertTrue((BOOK / href).is_file(), href)
             if download is not None:
@@ -110,6 +114,7 @@ class RecursionLessonTests(unittest.TestCase):
                                         capture_output=True, text=True, timeout=120)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn('sorry', result.stdout + result.stderr)
+                self.assertNotIn('warning:', result.stdout + result.stderr)
                 self.assertEqual(result.stdout.splitlines(), ['6', '2', '8'])
 
 
