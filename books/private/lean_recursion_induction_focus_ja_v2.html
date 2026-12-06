@@ -74,7 +74,7 @@ decreasing_by repeat' omega</pre><p><code>(2,0) → (1,3)</code> では、和は
     · have hlt : n / 2 &lt; n := by omega
       have hb := ih (n / 2) hlt
       rw [halveSteps]
-      simp only [h, dif_neg]
+      simp only [dite_eq_right h]
       omega</pre><p><code>ih (n / 2) hlt</code> が核心。<code>n/2</code> の小ささを示す証明 <code>hlt</code> を渡して、そこでの性質を得る。</p><p><strong>関数帰納法は必要な IH を直接与える。</strong> <code>#check halveSteps.induct</code> で型を確認する。<code>fun_induction halveSteps n</code> も使える（標準では <code>.induct_unfolding</code> を利用し、ゴールの展開も試みる）。</p>
 <details><summary>なぜ再帰と帰納法は同じ recursor で書けるのか</summary><pre>Nat.rec
   {motive : Nat → Sort u}
@@ -90,12 +90,12 @@ decreasing_by repeat' omega</pre><p><code>(2,0) → (1,3)</code> では、和は
   Nat.rec
     (motive := λ n ↦ 0 + n = n)
     rfl
-    (λ n ih ↦ by simp [ih])
+    (λ _ ih ↦ congrArg Nat.succ ih)
     n</pre></div></div><p>前者は <code>motive : Nat → Type</code>、後者は <code>motive : Nat → Prop</code>。再帰的に作る項がデータか証明かの違い。</p></details></section>
 <section id="dfs"><h2>5. DFSでは何を使っているのか</h2><p>今回の実験報告では、DFS本体は <code>partial_fixpoint</code> のまま。結果の存在を証明する <code>search_total</code> が再帰的な定理になっている。</p><pre>search_total ... := by
   ...
 termination_by remaining M current visited
 decreasing_by ...</pre><p>ここで使っているのは、自然数値の測度による整礎再帰。戻り値が証明なので、数学的には測度帰納法による証明に相当する。</p><p>一方、DFS本体を普通の <code>def</code> と <code>termination_by</code> にする実験は未達成。測度の問題ではなく、fold途中の accumulator が入口の訪問済み集合を含むという不変条件が停止性ゴールに現れないことが問題だった。<code>where</code> は補題の配置を整理するだけで、その仮定を供給しない。</p><p>したがって、停止性を示す方法と、アルゴリズム自体を全域な通常再帰として定義する方法は区別する。</p></section>
 <details><summary>補足：別の分類軸</summary><p>Direct / mutual recursion は誰を呼ぶか、tail recursion は再帰呼び出しの後に処理が残るか、nested recursion は再帰結果を次の再帰呼び出しに使うか。停止性の根拠を分類するものではない。<code>sumList.loop</code> は構造再帰かつ直接再帰かつ末尾再帰。</p></details>
-<p class="small">参考：<a href="https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/">Lean Reference: Recursive Definitions</a> ／ <a href="https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/">TPIL: Induction and Recursion</a> ／ <a href="https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Tactic-Reference/">Tactic Reference</a>。コードは説明・比較用で、この環境に Lean がないため未コンパイル。DFSの記述はユーザー提供の実験報告に基づく。</p>
+<p class="small">参考：<a href="https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/">Lean Reference: Recursive Definitions</a> ／ <a href="https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/">TPIL: Induction and Recursion</a> ／ <a href="https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Tactic-Reference/">Tactic Reference</a>。DFSの記述はユーザー提供の実験報告に基づく。</p>
 </main></body></html>
