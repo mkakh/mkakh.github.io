@@ -1,0 +1,651 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet"><title>再帰・帰納的定義・帰納法の体系 — Lean 4</title><style>
+:root{color-scheme:light;--bg:#f3f5f8;--paper:#fff;--ink:#202a38;--muted:#596779;--line:#dbe2eb;--accent:#075d75;--soft:#eaf5f8;--code:#f6f8fa}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif} a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.layout{max-width:1400px;margin:auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:30px;padding:30px 28px 65px}.sidebar{position:sticky;top:26px;align-self:start;max-height:calc(100vh - 52px);overflow:auto;padding:12px 12px 18px}.sidebar strong{font-size:13px;letter-spacing:.08em;color:var(--muted)}.sidebar a{display:block;font-size:13px;line-height:1.6;padding:6px 7px;color:var(--muted);border-left:2px solid transparent}.sidebar a:hover,.sidebar a.active{color:var(--accent);border-color:var(--accent);background:var(--soft);text-decoration:none}.main{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:42px 54px 60px;min-width:0;box-shadow:0 4px 22px #26374b08}.hero{border-bottom:2px solid var(--line);padding-bottom:25px;margin-bottom:32px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.15em;font-weight:700}h1{font-size:clamp(27px,4vw,39px);line-height:1.4;letter-spacing:.01em;margin:.5em 0}h2{font-size:25px;line-height:1.55;margin:58px 0 18px;padding-bottom:10px;border-bottom:2px solid var(--line);scroll-margin-top:24px}h3{font-size:18px;color:var(--accent);margin:30px 0 12px}p{margin:12px 0 18px}small,.muted{color:var(--muted)}.hero p{font-size:17px;max-width:55em}.table-wrap{overflow-x:auto;margin:20px 0 28px;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.65}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--soft);font-weight:650;color:var(--ink)}tr:last-child td{border-bottom:0}tbody tr:nth-child(even){background:color-mix(in srgb,var(--bg) 45%,var(--paper))}code{font-family:"Iosevka","JetBrains Mono","DejaVu Sans Mono",monospace;font-size:.91em;background:var(--code);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}.codebox{border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:16px 0 22px;background:var(--code)}.codebar{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;border-bottom:1px solid var(--line);color:var(--muted);font:12px system-ui}.copy,.theme{font:12px system-ui;color:var(--accent);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:5px 9px;cursor:pointer}.theme{margin:12px 0 18px}.highlight{background:var(--code)!important}pre{margin:0;overflow:auto;padding:16px 18px;line-height:1.65;font:14px/1.7 "Iosevka","JetBrains Mono","DejaVu Sans Mono",monospace;tab-size:2}.callout{padding:16px 19px;background:var(--soft);border-left:4px solid var(--accent);border-radius:5px;margin:22px 0}.formula{font-family:serif;font-size:20px;background:var(--code);text-align:center;padding:18px 10px;margin:18px 0;border-radius:8px;overflow-x:auto}.diagram{padding:20px;background:var(--bg);border-radius:12px;margin:24px 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.node{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-weight:650;font-size:14px;max-width:100%;line-height:1.55}.node small{font-weight:400;font-size:12px}.node.primary{background:var(--soft);border-color:var(--accent)}.branches{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:640px;align-items:start}.chain{display:flex;flex-direction:column;align-items:stretch;gap:6px}.connector{font-size:12px;color:var(--muted)}.toplink{display:inline-block;margin-top:24px;font-size:13px}.dark{color-scheme:dark;--bg:#151b24;--paper:#202833;--ink:#e7edf5;--muted:#a6b4c6;--line:#3a4656;--accent:#7cd4e4;--soft:#263f4d;--code:#171f29}.dark .highlight span{color:var(--ink)!important}.dark .highlight .c,.dark .highlight .c1{color:#a6b4c6!important}.dark .highlight .k,.dark .highlight .kd,.dark .highlight .kn{color:#7cd4e4!important}
+@media(max-width:850px){.layout{display:block;padding:12px}.sidebar{position:static;max-height:none;padding:12px 15px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}.sidebar nav{columns:2}.main{padding:24px 19px 38px;border-radius:12px}h2{font-size:22px;margin-top:40px}table{min-width:480px}.branches{gap:6px}.node{padding:9px 6px;font-size:12px}.node small{font-size:11px}}@media print{.layout{display:block;padding:0}.sidebar,.copy,.theme,.toplink{display:none}.main{border:0;padding:0;box-shadow:none}body{font-size:10pt;background:white;color:black}h2,h3{break-after:avoid}pre,.diagram,.callout{break-inside:avoid}.table-wrap{overflow:visible}table{font-size:9pt}a{color:inherit}}
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f8f8f8; }
+.highlight .c { color: #3D7B7B; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #008000; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #9C6500 } /* Comment.Preproc */
+.highlight .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #E40000 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #008400 } /* Generic.Inserted */
+.highlight .go { color: #717171 } /* Generic.Output */
+.highlight .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #008000 } /* Keyword.Pseudo */
+.highlight .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #B00040 } /* Keyword.Type */
+.highlight .m { color: #666 } /* Literal.Number */
+.highlight .s { color: #BA2121 } /* Literal.String */
+.highlight .na { color: #687822 } /* Name.Attribute */
+.highlight .nb { color: #008000 } /* Name.Builtin */
+.highlight .nc { color: #00F; font-weight: bold } /* Name.Class */
+.highlight .no { color: #800 } /* Name.Constant */
+.highlight .nd { color: #A2F } /* Name.Decorator */
+.highlight .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.highlight .nf { color: #00F } /* Name.Function */
+.highlight .nl { color: #767600 } /* Name.Label */
+.highlight .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #19177C } /* Name.Variable */
+.highlight .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #666 } /* Literal.Number.Bin */
+.highlight .mf { color: #666 } /* Literal.Number.Float */
+.highlight .mh { color: #666 } /* Literal.Number.Hex */
+.highlight .mi { color: #666 } /* Literal.Number.Integer */
+.highlight .mo { color: #666 } /* Literal.Number.Oct */
+.highlight .sa { color: #BA2121 } /* Literal.String.Affix */
+.highlight .sb { color: #BA2121 } /* Literal.String.Backtick */
+.highlight .sc { color: #BA2121 } /* Literal.String.Char */
+.highlight .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.highlight .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #BA2121 } /* Literal.String.Double */
+.highlight .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.highlight .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.highlight .sx { color: #008000 } /* Literal.String.Other */
+.highlight .sr { color: #A45A77 } /* Literal.String.Regex */
+.highlight .s1 { color: #BA2121 } /* Literal.String.Single */
+.highlight .ss { color: #19177C } /* Literal.String.Symbol */
+.highlight .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #00F } /* Name.Function.Magic */
+.highlight .vc { color: #19177C } /* Name.Variable.Class */
+.highlight .vg { color: #19177C } /* Name.Variable.Global */
+.highlight .vi { color: #19177C } /* Name.Variable.Instance */
+.highlight .vm { color: #19177C } /* Name.Variable.Magic */
+.highlight .il { color: #666 } /* Literal.Number.Integer.Long */</style></head><body><div class="layout"><aside class="sidebar"><strong>LEAN 4 / 学習ノート</strong><br><button class="theme" id="theme" type="button">ダークモード切替</button><nav><a href="#sec-1">1. まず全体像</a><a href="#sec-2">2. 二つの軸で分類する</a><a href="#sec-3">3. 帰納的定義（Inductive definition）</a><a href="#sec-4">4. 原始再帰と通常の帰納法</a><a href="#sec-5">5. 構造再帰と構造帰納法</a><a href="#sec-6">6. 既出値再帰と強い帰納法</a><a href="#sec-7">7. 測度再帰と測度帰納法</a><a href="#sec-8">8. 辞書式再帰と辞書式帰納法</a><a href="#sec-9">9. 整礎再帰と整礎帰納法</a><a href="#sec-10">10. 関数帰納法（Functional induction）</a><a href="#sec-11">11. なぜ同じ recursor が使えるのか</a><a href="#sec-12">12. その他の再帰の分類</a><a href="#sec-13">13. 演習例との対応</a><a href="#sec-14">参考資料</a></nav></aside><main class="main" id="top"><header class="hero"><div class="eyebrow">LEAN 4 · INDUCTION AND RECURSION</div><h1>再帰・帰納的定義・帰納法の体系</h1><p>帰納型・再帰関数・帰納原理を区別し、測度と整礎関係から整理する。演習例を使った比較ノート。</p><small>13節 · Lean のコード例付き · オフラインで閲覧可能</small></header><h2 id="sec-1">1. まず全体像</h2>
+<p>「帰納的定義」「再帰」「帰納法」は、何を行うかという点で区別する。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>概念</th>
+<th>英語</th>
+<th>役割</th>
+<th>Lean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>帰納的定義</td>
+<td>Inductive definition</td>
+<td>構成子・推論規則で型や関係を定義する</td>
+<td><code>inductive</code></td>
+</tr>
+<tr>
+<td>再帰</td>
+<td>Recursion</td>
+<td>小さい入力の結果を利用して関数を定義する</td>
+<td><code>def</code>, <code>let rec</code></td>
+</tr>
+<tr>
+<td>帰納法</td>
+<td>Induction</td>
+<td>小さい対象での性質を利用して命題を証明する</td>
+<td><code>induction</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="diagram"><div class="node primary">帰納的定義<br/><small>Inductive definition</small></div><div class="connector">↓ 対象の構造を利用</div><div class="branches"><div class="node">再帰<br/><small>関数・計算結果を構築</small></div><div class="node">帰納法<br/><small>証明を構築</small></div></div></div>
+<p>Lean では証明も項なので、再帰と帰納法は同じ再帰子（recursor）を使って表現できる。ただし、再帰関数を定義することと、その性質を帰納法で証明することは別の操作である。</p>
+<h2 id="sec-2">2. 二つの軸で分類する</h2>
+<p>第一の軸は<strong>目的</strong>（再帰か帰納法か）、第二の軸は<strong>小ささの基準</strong>（構造、自然数、辞書式順序、一般の整礎関係など）。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>基準</th>
+<th>再帰：関数を定義</th>
+<th>帰納法：性質を証明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自然数の直前の値</td>
+<td>Primitive recursion（原始再帰）</td>
+<td>Ordinary induction（通常の帰納法）</td>
+</tr>
+<tr>
+<td>自然数の任意の小さい値</td>
+<td>Course-of-values recursion（既出値再帰）</td>
+<td>Strong / Complete induction（強い・完全帰納法）</td>
+</tr>
+<tr>
+<td>データの再帰的な構造</td>
+<td>Structural recursion（構造再帰）</td>
+<td>Structural induction（構造帰納法）</td>
+</tr>
+<tr>
+<td>自然数値の測度</td>
+<td>Measure-based recursion（測度再帰）</td>
+<td>Measure induction（測度帰納法）</td>
+</tr>
+<tr>
+<td>辞書式順序</td>
+<td>Lexicographic recursion（辞書式再帰）</td>
+<td>Lexicographic induction（辞書式帰納法）</td>
+</tr>
+<tr>
+<td>任意の整礎関係</td>
+<td>Well-founded recursion（整礎再帰）</td>
+<td>Well-founded induction（整礎帰納法）</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><strong>Functional induction（関数帰納法）</strong> は別の軸にある。特定の再帰関数の呼び出し構造に合わせて帰納法を行う。構造再帰でも整礎再帰でも利用できる場合がある。</div>
+<h3>包含関係：特殊形から一般形へ</h3>
+<div class="diagram hierarchy"><div class="node primary">Well-founded induction<br/><small>任意の整礎関係</small></div><div class="connector">↓ 特殊化</div><div class="branches"><div class="chain"><div class="node">Lexicographic measure induction<br/><small>自然数タプルの辞書式順序</small></div><div class="connector">↓</div><div class="node">Nat-valued measure induction<br/><small>自然数値の測度</small></div><div class="connector">↓</div><div class="node">Strong / Complete induction<br/><small>測度が恒等写像</small></div></div><div class="chain"><div class="node">Structural induction<br/><small>再帰的な部分構造</small></div></div></div><div class="connector">↓ 通常の自然数帰納法を導ける</div><div class="node">Ordinary induction</div></div>
+<p>この図は利用する関係や対象の一般性を示すものであり、論理的な証明能力の厳密な包含ではない。通常の自然数帰納法と強い帰納法は同値である。通常の帰納法は自然数に対する構造帰納法の例でもある。辞書式順序と自然数値の測度は、後者を <code>(μ x, 0)</code> に埋め込むことで関連づけられる。有限リスト・有限木の構造帰納法はサイズ測度でも扱えるが、一般の帰納型について自然数測度が存在するとは限らない。</p>
+<h2 id="sec-3">3. 帰納的定義（Inductive definition）</h2>
+<h3>帰納型（Inductive type）</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">inductive</span><span class="w"> </span><span class="n">Tree</span><span class="w"> </span><span class="n">where</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">leaf</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Tree</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Tree</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Tree</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Tree</span>
+</pre></div>
+</div><p>有限回の構成子の適用で木を構築する。Lean は <code>Tree.rec</code> などを自動生成する。</p>
+<h3>帰納的述語（Inductive predicate）</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">inductive</span><span class="w"> </span><span class="n">Reach</span><span class="w"> </span><span class="o">{</span><span class="n">S</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">Type</span><span class="o">}</span><span class="w"> </span><span class="o">(</span><span class="n">R</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="kt">Prop</span><span class="o">)</span><span class="w"> </span><span class="o">:</span>
+<span class="w">    </span><span class="n">S</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="kt">Prop</span><span class="w"> </span><span class="n">where</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">refl</span><span class="w"> </span><span class="o">(</span><span class="n">s</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">S</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Reach</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="n">s</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">tail</span><span class="w"> </span><span class="o">{</span><span class="n">a</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">S</span><span class="o">}</span><span class="w"> </span><span class="o">:</span>
+<span class="w">      </span><span class="n">Reach</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Reach</span><span class="w"> </span><span class="n">R</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="n">c</span>
+</pre></div>
+</div><p>構成子は推論規則として働く。<code>Reach.tail</code> は到達可能性の証明と一遷移の証明を受け取り、新しい到達可能性の証明を構築する。</p>
+<h3>添字付き帰納型（Indexed inductive type）</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">inductive</span><span class="w"> </span><span class="n">Trace</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="kt">Type</span><span class="w"> </span><span class="n">where</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">nil</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Trace</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">cons</span><span class="w"> </span><span class="o">{</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Trace</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Trace</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="o">)</span>
+</pre></div>
+</div><p><code>Trace 3</code> と <code>Trace 4</code> は異なる型。<code>cons</code> によって長さが一つ増える。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>分類</th>
+<th>例</th>
+<th>型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inductive type</td>
+<td><code>Tree</code></td>
+<td><code>Type</code></td>
+</tr>
+<tr>
+<td>Parameterized inductive type</td>
+<td><code>List</code></td>
+<td><code>Type u → Type u</code></td>
+</tr>
+<tr>
+<td>Indexed inductive type</td>
+<td><code>Trace</code></td>
+<td><code>Nat → Type</code></td>
+</tr>
+<tr>
+<td>Inductive predicate</td>
+<td><code>Reach R</code></td>
+<td><code>S → S → Prop</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>これらの分類は排他的ではない。<code>Reach</code> はパラメータとインデックスを持つ帰納的述語でもある。</p>
+<h2 id="sec-4">4. 原始再帰と通常の帰納法</h2>
+<p><strong>Primitive recursion / Ordinary induction</strong></p>
+<h3>再帰：直前の計算結果を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">sumTo</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">sumTo</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="o">)</span>
+</pre></div>
+</div><p><code>f(0) = 0</code>、<code>f(n+1) = f(n) + (n+1)</code>。</p>
+<h3>帰納法：直前の証明を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">theorem</span><span class="w"> </span><span class="n">sumTo_ge</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">sumTo</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">≥</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">by</span>
+<span class="w">  </span><span class="n">induction</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="k">with</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">zero</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">rfl</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">succ</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">ih</span><span class="w"> </span><span class="bp">=&gt;</span>
+<span class="w">    </span><span class="n">simp</span><span class="w"> </span><span class="n">only</span><span class="w"> </span><span class="o">[</span><span class="n">sumTo</span><span class="o">]</span>
+<span class="w">    </span><span class="n">omega</span>
+</pre></div>
+</div><p>帰納原理：<code>P 0</code> と <code>∀ n, P n → P (n+1)</code> から <code>∀ n, P n</code> を導く。</p>
+<div class="codebox"><div class="codebar"><span>text</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span>n : Nat
+ih : sumTo n ≥ n
+⊢ sumTo (n + 1) ≥ n + 1
+</pre></div>
+</div><h2 id="sec-5">5. 構造再帰と構造帰納法</h2>
+<p><strong>Structural recursion / Structural induction</strong></p>
+<h3>再帰：再帰的な部分構造を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">leaves</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Tree</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="bp">.</span><span class="n">leaf</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="bp">.</span><span class="n">node</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">leaves</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">leaves</span><span class="w"> </span><span class="n">r</span>
+</pre></div>
+</div><h3>帰納法：部分構造についての証明を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">theorem</span><span class="w"> </span><span class="n">leaves_pos</span><span class="w"> </span><span class="o">(</span><span class="n">t</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Tree</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">&lt;</span><span class="w"> </span><span class="n">leaves</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">by</span>
+<span class="w">  </span><span class="n">induction</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="k">with</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">leaf</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">simp</span><span class="w"> </span><span class="o">[</span><span class="n">leaves</span><span class="o">]</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="n">ihl</span><span class="w"> </span><span class="n">ihr</span><span class="w"> </span><span class="bp">=&gt;</span>
+<span class="w">    </span><span class="n">unfold</span><span class="w"> </span><span class="n">leaves</span>
+<span class="w">    </span><span class="n">omega</span>
+</pre></div>
+</div><div class="codebox"><div class="codebar"><span>text</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span>l r : Tree
+ihl : 0 &lt; leaves l
+ihr : 0 &lt; leaves r
+⊢ 0 &lt; leaves (.node l r)
+</pre></div>
+</div><p>再帰的な構成要素が二つあるので帰納法の仮定も二つ。構造帰納法は <code>Reach</code> のような帰納的述語の導出に対しても利用できる。Lean の構造再帰は、条件を満たすより深い部分項への再帰も扱う。</p>
+<h2 id="sec-6">6. 既出値再帰と強い帰納法</h2>
+<p><strong>Course-of-values recursion / Strong induction / Complete induction</strong></p>
+<h3>再帰：複数の以前の値を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">fib</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">fib</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="o">)</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">fib</span><span class="w"> </span><span class="n">n</span>
+</pre></div>
+</div><p>現在の自然数より小さい任意の入力の計算結果を利用するのが一般形。Lean には <code>Nat.brecOn</code> もある。</p>
+<h3>帰納法：現在より小さい任意の自然数を利用する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">halveSteps</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">halveSteps</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">/</span><span class="w"> </span><span class="mi">2</span><span class="o">)</span>
+<span class="n">termination_by</span><span class="w"> </span><span class="n">n</span>
+<span class="n">decreasing_by</span>
+<span class="w">  </span><span class="n">exact</span><span class="w"> </span><span class="n">Nat.div_lt_self</span><span class="w"> </span><span class="o">(</span><span class="n">Nat.pos_of_ne_zero</span><span class="w"> </span><span class="n">h</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kd">by</span><span class="w"> </span><span class="n">decide</span><span class="o">)</span>
+</pre></div>
+</div><div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">theorem</span><span class="w"> </span><span class="n">halve_le_wf</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">halveSteps</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">≤</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">by</span>
+<span class="w">  </span><span class="n">induction</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="n">Nat.strongRecOn</span><span class="w"> </span><span class="k">with</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">ind</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">ih</span><span class="w"> </span><span class="bp">=&gt;</span>
+<span class="w">    </span><span class="n">by_cases</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="bp">·</span><span class="w"> </span><span class="n">simp</span><span class="w"> </span><span class="o">[</span><span class="n">h</span><span class="o">,</span><span class="w"> </span><span class="n">halveSteps</span><span class="o">]</span>
+<span class="w">    </span><span class="bp">·</span><span class="w"> </span><span class="k">have</span><span class="w"> </span><span class="n">hlt</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">/</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="bp">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">        </span><span class="n">Nat.div_lt_self</span><span class="w"> </span><span class="o">(</span><span class="n">Nat.pos_of_ne_zero</span><span class="w"> </span><span class="n">h</span><span class="o">)</span><span class="w"> </span><span class="o">(</span><span class="kd">by</span><span class="w"> </span><span class="n">decide</span><span class="o">)</span>
+<span class="w">      </span><span class="k">have</span><span class="w"> </span><span class="n">hb</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="n">ih</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">/</span><span class="w"> </span><span class="mi">2</span><span class="o">)</span><span class="w"> </span><span class="n">hlt</span>
+<span class="w">      </span><span class="n">rw</span><span class="w"> </span><span class="o">[</span><span class="n">halveSteps</span><span class="o">]</span>
+<span class="w">      </span><span class="n">simp</span><span class="w"> </span><span class="n">only</span><span class="w"> </span><span class="o">[</span><span class="n">h</span><span class="o">,</span><span class="w"> </span><span class="n">dif_neg</span><span class="o">]</span>
+<span class="w">      </span><span class="n">omega</span>
+</pre></div>
+</div><p>上の証明は具体例として提示した未コンパイルのコード。強い帰納法の本質は次の IH にある。</p>
+<div class="codebox"><div class="codebar"><span>text</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span>n : Nat
+ih : ∀ m, m &lt; n → halveSteps m ≤ m
+⊢ halveSteps n ≤ n
+</pre></div>
+</div><p>通常の帰納法では <code>n-1</code> についてしか直接 IH がない。強い帰納法なら <code>n/2 &lt; n</code> を証明して <code>ih (n/2) hlt</code> と適用できる。</p>
+<p>帰納原理：<code>∀ n, (∀ m, m &lt; n → P m) → P n</code> から <code>∀ n, P n</code> を導く。基底ケースもこの定式化に含まれる。</p>
+<h2 id="sec-7">7. 測度再帰と測度帰納法</h2>
+<p><strong>Measure-based recursion / Measure induction</strong></p>
+<p>対象を自然数に写す測度 <code>μ : S → ℕ</code> を用意する。</p>
+<h3>再帰：測度が減少する入力に対して呼び出す</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">process</span><span class="w"> </span><span class="o">(</span><span class="n">xs</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">List</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">xs.isEmpty</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">process</span><span class="w"> </span><span class="o">(</span><span class="n">xs.drop</span><span class="w"> </span><span class="mi">1</span><span class="o">)</span>
+<span class="n">termination_by</span><span class="w"> </span><span class="n">xs.length</span>
+<span class="n">decreasing_by</span>
+<span class="w">  </span><span class="c1">-- xs.drop 1 の長さが xs.length より小さいことを証明</span>
+<span class="w">  </span><span class="gr">sorry</span>
+</pre></div>
+</div><h3>帰納法：測度が小さい任意の対象について仮定する</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="n">induction</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="o">(</span><span class="n">measure</span><span class="w"> </span><span class="n">List.length</span><span class="o">)</span><span class="bp">.</span><span class="n">wf.induction</span>
+</pre></div>
+</div><div class="codebox"><div class="codebar"><span>text</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span>ih : ∀ ys, ys.length &lt; xs.length → P ys
+</pre></div>
+</div><p>このコード断片の <code>P</code> は証明対象の述語を表す。実際の InfoView では <code>InvImage</code> などで表現される場合がある。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>構造帰納法</th>
+<th>測度帰納法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>比較基準</td>
+<td>再帰的な部分構造</td>
+<td>測度の大小</td>
+</tr>
+<tr>
+<td>リスト</td>
+<td><code>tail</code></td>
+<td>より短い任意のリスト</td>
+</tr>
+<tr>
+<td>DFS</td>
+<td>構造だけでは扱いにくい場合がある</td>
+<td>未訪問集合の大きさなど</td>
+</tr>
+</tbody>
+</table></div>
+<p>DFS の <code>remaining</code> はこの測度に当たる。</p>
+<h2 id="sec-8">8. 辞書式再帰と辞書式帰納法</h2>
+<p><strong>Lexicographic recursion / Lexicographic induction</strong></p>
+<p>自然数のタプルについて、第一成分を優先して比較する。</p>
+<div class="formula">(p′, w′) &lt;<sub>lex</sub> (p, w) ⇔ p′ &lt; p ∨ (p′ = p ∧ w′ &lt; w)</div>
+<h3>再帰：優先度の高い成分が減ればよい</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">phaseSteps</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="mi">0</span><span class="o">,</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="o">,</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">phaseSteps</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="mi">3</span>
+<span class="w">  </span><span class="bp">|</span><span class="w"> </span><span class="n">p</span><span class="o">,</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">phaseSteps</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="n">w</span>
+<span class="n">termination_by</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="n">w</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="o">(</span><span class="n">p</span><span class="o">,</span><span class="w"> </span><span class="n">w</span><span class="o">)</span>
+<span class="n">decreasing_by</span>
+<span class="w">  </span><span class="n">repeat'</span><span class="w"> </span><span class="n">omega</span>
+</pre></div>
+</div><div class="table-wrap"><table>
+<thead>
+<tr>
+<th>再帰前</th>
+<th>再帰後</th>
+<th><code>p + w</code></th>
+<th>辞書式順序</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(2, 0)</code></td>
+<td><code>(1, 3)</code></td>
+<td>2 → 4</td>
+<td>減少</td>
+</tr>
+<tr>
+<td><code>(1, 3)</code></td>
+<td><code>(1, 2)</code></td>
+<td>4 → 3</td>
+<td>減少</td>
+</tr>
+<tr>
+<td><code>(1, 0)</code></td>
+<td><code>(0, 3)</code></td>
+<td>1 → 3</td>
+<td>減少</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>termination_by p w =&gt; (p, w)</code> は測度 <code>μ(p,w) = (p,w)</code> の指定。Lean は <code>Nat × Nat</code> の標準整礎関係として辞書式順序を利用する。今回に限れば <code>4 * p + w</code> という自然数値の測度でもよい。</p>
+<h3>帰納法：辞書式順序で小さい任意の入力を利用する</h3>
+<div class="codebox"><div class="codebar"><span>text</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span>ih : ∀ p' w',
+  (p' &lt; p ∨ (p' = p ∧ w' &lt; w)) → P p' w'
+</pre></div>
+</div><p>上は数学的な IH の形を Lean 風に書いたもの。一般には <code>Prod.Lex</code> とその整礎性を利用する。</p>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="k">#check</span><span class="w"> </span><span class="n">Prod.Lex</span>
+</pre></div>
+</div><div class="callout"><strong>重要：</strong> `phaseSteps` の定義自体は辞書式整礎再帰であり、辞書式帰納法ではない。その関数の性質を同じ辞書式順序で証明する場合に辞書式帰納法となる。</div>
+<h2 id="sec-9">9. 整礎再帰と整礎帰納法</h2>
+<p><strong>Well-founded recursion / Well-founded induction</strong></p>
+<p>自然数に限らず、任意の整礎関係 <code>R : S → S → Prop</code> を使う。<code>R y x</code> は <code>y</code> が <code>x</code> より小さいことを意味する。</p>
+<h3>再帰</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="k">#check</span><span class="w"> </span><span class="n">WellFounded.fix</span>
+</pre></div>
+</div><p>関係 <code>R</code> において小さい入力 <code>y</code> の計算結果を用いて、現在の <code>x</code> の結果を定義する。</p>
+<h3>帰納法</h3>
+<div class="formula">(∀ x, (∀ y, R(y,x) → P(y)) → P(x)) ⇒ ∀ x, P(x)</div>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="k">#check</span><span class="w"> </span><span class="n">WellFounded.induction</span>
+</pre></div>
+</div><div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="c1">-- wf : WellFounded R</span>
+<span class="n">induction</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="n">wf.induction</span><span class="w"> </span><span class="k">with</span>
+<span class="bp">|</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="n">ih</span><span class="w"> </span><span class="bp">=&gt;</span>
+<span class="w">  </span><span class="c1">-- ih : ∀ y, R y x → P y</span>
+<span class="w">  </span><span class="bp">...</span>
+</pre></div>
+</div><p>整礎性が与えられていれば自然数値の測度は必須ではない。</p>
+<h3>測度関数と整礎関係の違い</h3>
+<p>測度 <code>μ : S → W</code> と整礎関係 <code>≺</code> on <code>W</code> を組み合わせると、元の状態上の関係 <code>R(s',s) ⇔ μ(s') ≺ μ(s)</code> が整礎的になる。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>用語</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Measure function</td>
+<td>状態を測度に写す関数</td>
+</tr>
+<tr>
+<td>Ranking function</td>
+<td>対象とする遷移で整礎順序に従い狭義減少する関数</td>
+</tr>
+<tr>
+<td>Well-founded relation</td>
+<td>無限降下を許さない関係（通常の古典的な理解）</td>
+</tr>
+<tr>
+<td><code>termination_by</code></td>
+<td>測度の指定</td>
+</tr>
+<tr>
+<td><code>decreasing_by</code></td>
+<td>各再帰呼び出しにおける狭義減少の証明</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lean の標準設定では、測度の値域の型に対応する <code>WellFoundedRelation</code> のインスタンスが使われる。整礎なのは関数自体ではなく、比較関係である。</p>
+<h2 id="sec-10">10. 関数帰納法（Functional induction）</h2>
+<p>関数の実際の再帰構造に沿って証明する。特定の関数用に帰納原理が特殊化されるため、先ほどの包含図とは別の分類軸にある。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>halveSteps</code> の帰納法</th>
+<th>帰納法の仮定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ordinary induction</td>
+<td><code>P (n - 1)</code>（後続ケース）</td>
+</tr>
+<tr>
+<td>Strong induction</td>
+<td><code>∀ m, m &lt; n → P m</code></td>
+</tr>
+<tr>
+<td>Functional induction</td>
+<td><code>P (n / 2)</code>（再帰分岐）</td>
+</tr>
+</tbody>
+</table></div>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="k">#check</span><span class="w"> </span><span class="n">halveSteps.induct</span>
+</pre></div>
+</div><div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="n">induction</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">using</span><span class="w"> </span><span class="n">halveSteps.induct</span>
+</pre></div>
+</div><p>あるいは、対応するタクティクが利用できる環境で：</p>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="n">fun_induction</span><span class="w"> </span><span class="n">halveSteps</span><span class="w"> </span><span class="n">n</span>
+</pre></div>
+</div><p>関数帰納法は、構造再帰や整礎再帰に対応する帰納原理が生成される場合に利用できる。</p>
+<h2 id="sec-11">11. なぜ同じ recursor が使えるのか</h2>
+<p><code>Nat.rec</code> の型を概念的に示すと：</p>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="n">Nat.rec</span>
+<span class="w">  </span><span class="o">{</span><span class="n">motive</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="kt">Sort</span><span class="w"> </span><span class="n">u</span><span class="o">}</span>
+<span class="w">  </span><span class="o">(</span><span class="n">zero</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">motive</span><span class="w"> </span><span class="mi">0</span><span class="o">)</span>
+<span class="w">  </span><span class="o">(</span><span class="n">succ</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="bp">∀</span><span class="w"> </span><span class="n">n</span><span class="o">,</span><span class="w"> </span><span class="n">motive</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">motive</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">1</span><span class="o">))</span>
+<span class="w">  </span><span class="o">(</span><span class="n">t</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">motive</span><span class="w"> </span><span class="n">t</span>
+</pre></div>
+</div><h3>計算：motive の値域が Type</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">double</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">  </span><span class="n">Nat.rec</span>
+<span class="w">    </span><span class="o">(</span><span class="n">motive</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="bp">λ</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="bp">↦</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span>
+<span class="w">    </span><span class="mi">0</span>
+<span class="w">    </span><span class="o">(</span><span class="bp">λ</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="n">prev</span><span class="w"> </span><span class="bp">↦</span><span class="w"> </span><span class="n">prev</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="mi">2</span><span class="o">)</span>
+<span class="w">    </span><span class="n">n</span>
+</pre></div>
+</div><h3>証明：motive の値域が Prop</h3>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">theorem</span><span class="w"> </span><span class="n">zero_add_ok</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">  </span><span class="n">Nat.rec</span>
+<span class="w">    </span><span class="o">(</span><span class="n">motive</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="bp">λ</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">↦</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="n">n</span><span class="o">)</span>
+<span class="w">    </span><span class="n">rfl</span>
+<span class="w">    </span><span class="o">(</span><span class="bp">λ</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="n">ih</span><span class="w"> </span><span class="bp">↦</span><span class="w"> </span><span class="kd">by</span><span class="w"> </span><span class="n">simp</span><span class="w"> </span><span class="o">[</span><span class="n">ih</span><span class="o">])</span>
+<span class="w">    </span><span class="n">n</span>
+</pre></div>
+</div><div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>再帰</th>
+<th>帰納法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recursor</td>
+<td><code>Nat.rec</code></td>
+<td><code>Nat.rec</code></td>
+</tr>
+<tr>
+<td>Motive</td>
+<td><code>Nat → Type</code></td>
+<td><code>Nat → Prop</code></td>
+</tr>
+<tr>
+<td>基底ケース</td>
+<td>初期値</td>
+<td>基底ケースの証明</td>
+</tr>
+<tr>
+<td>再帰的な引数</td>
+<td>以前の計算結果</td>
+<td>帰納法の仮定</td>
+</tr>
+<tr>
+<td>結果</td>
+<td>データ</td>
+<td>証明項</td>
+</tr>
+</tbody>
+</table></div>
+<p>Curry–Howard 対応の下では、帰納法は証明項を再帰的に構築する操作として理解できる。</p>
+<h2 id="sec-12">12. その他の再帰の分類</h2>
+<p>以下は整礎関係による分類とは別の観点である。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>英語</th>
+<th>日本語</th>
+<th>基準</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct recursion</td>
+<td>直接再帰</td>
+<td>自分自身を呼び出す</td>
+</tr>
+<tr>
+<td>Mutual recursion</td>
+<td>相互再帰</td>
+<td>複数の関数が互いに呼び出す</td>
+</tr>
+<tr>
+<td>Tail recursion</td>
+<td>末尾再帰</td>
+<td>再帰呼び出しの後に処理が残らない</td>
+</tr>
+<tr>
+<td>Nested recursion</td>
+<td>入れ子再帰</td>
+<td>再帰呼び出しの結果を再帰呼び出しの引数に使う</td>
+</tr>
+<tr>
+<td>General recursion</td>
+<td>一般再帰</td>
+<td>一般に停止が保証されない再帰も含む</td>
+</tr>
+</tbody>
+</table></div>
+<p>例えば <code>sumList.loop</code> は structural・direct・tail recursion のすべてに該当する。</p>
+<div class="codebox"><div class="codebar"><span>lean</span><button class="copy" type="button">コピー</button></div><div class="highlight"><pre><span></span><span class="kd">def</span><span class="w"> </span><span class="n">sumList</span><span class="w"> </span><span class="o">(</span><span class="n">xs</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">List</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="o">:=</span>
+<span class="w">  </span><span class="k">let</span><span class="w"> </span><span class="n">rec</span><span class="w"> </span><span class="n">loop</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">List</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="bp">→</span><span class="w"> </span><span class="n">Nat</span>
+<span class="w">    </span><span class="bp">|</span><span class="w"> </span><span class="o">[],</span><span class="w"> </span><span class="n">acc</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">acc</span>
+<span class="w">    </span><span class="bp">|</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">::</span><span class="w"> </span><span class="n">ys</span><span class="o">,</span><span class="w"> </span><span class="n">acc</span><span class="w"> </span><span class="bp">=&gt;</span><span class="w"> </span><span class="n">loop</span><span class="w"> </span><span class="n">ys</span><span class="w"> </span><span class="o">(</span><span class="n">acc</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">y</span><span class="o">)</span>
+<span class="w">  </span><span class="n">loop</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="mi">0</span>
+</pre></div>
+</div><h2 id="sec-13">13. 演習例との対応</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>演習</th>
+<th>定義・再帰の種類</th>
+<th>証明方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isRunning</code></td>
+<td>非再帰関数</td>
+<td><code>cases</code></td>
+</tr>
+<tr>
+<td><code>Step</code></td>
+<td>非再帰的な帰納的述語</td>
+<td><code>cases h</code></td>
+</tr>
+<tr>
+<td><code>Reach</code></td>
+<td>再帰的な帰納的述語</td>
+<td>Structural induction</td>
+</tr>
+<tr>
+<td><code>leaves</code></td>
+<td>Structural recursion</td>
+<td>Structural induction</td>
+</tr>
+<tr>
+<td><code>toList</code></td>
+<td>Structural recursion</td>
+<td>Structural induction</td>
+</tr>
+<tr>
+<td><code>countAcc</code></td>
+<td>Structural / Tail recursion</td>
+<td>Structural induction + <code>generalizing</code></td>
+</tr>
+<tr>
+<td><code>sumList.loop</code></td>
+<td>Structural / Tail recursion</td>
+<td>Structural induction + <code>generalizing</code></td>
+</tr>
+<tr>
+<td><code>halveSteps</code></td>
+<td>Well-founded recursion on ℕ</td>
+<td>Strong induction / Functional induction</td>
+</tr>
+<tr>
+<td><code>phaseSteps</code></td>
+<td>Lexicographic well-founded recursion</td>
+<td>Lexicographic induction / Functional induction が候補</td>
+</tr>
+<tr>
+<td>DFS</td>
+<td><code>partial_fixpoint</code> による部分計算の定義</td>
+<td>Measure induction に基づく停止性証明</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout"><strong>覚えておくこと：</strong> 研究でまず押さえるべきなのは Structural induction、Well-founded induction、Functional induction。測度や辞書式順序は、整礎関係を具体化するための手段として整理できる。</div>
+<h2 id="sec-14">参考資料</h2>
+<ul>
+<li><a href="https://lean-lang.org/theorem_proving_in_lean4/Induction-and-Recursion/">Theorem Proving in Lean 4 — Induction and Recursion</a></li>
+<li><a href="https://lean-lang.org/doc/reference/latest/Definitions/Recursive-Definitions/">Lean Language Reference — Recursive Definitions</a></li>
+<li><a href="https://lean-lang.org/doc/reference/latest/The-Type-System/Inductive-Types/">Lean Language Reference — Inductive Types</a></li>
+<li><a href="https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Tactic-Reference/">Lean Language Reference — Tactic Reference</a></li>
+<li><a href="https://lean-lang.org/doc/api/Init/WF.html">Lean Standard Library — Init.WF</a></li>
+</ul>
+<p>コードは各節独立の説明用で、ここでは Lean によるコンパイル検証をしていない。<code>sorry</code> や <code>...</code> を含む部分は意図的に証明を省略した例であり、完成した証明ではない。</p>
+<a class="toplink" href="#top">↑ ページの先頭へ</a></main></div><script>
+const root=document.documentElement;try{if(localStorage.getItem('induction-theme')==='dark')root.classList.add('dark')}catch(e){}document.getElementById('theme').onclick=()=>{root.classList.toggle('dark');try{localStorage.setItem('induction-theme',root.classList.contains('dark')?'dark':'light')}catch(e){}};document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{let s=b.closest('.codebox').querySelector('pre').innerText;try{await navigator.clipboard.writeText(s)}catch(e){let t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}b.textContent='コピー済み';setTimeout(()=>b.textContent='コピー',1200)});if('IntersectionObserver' in window){let links=[...document.querySelectorAll('.sidebar nav a')];let o=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}})},{rootMargin:'0px 0px -75% 0px'});document.querySelectorAll('h2[id]').forEach(h=>o.observe(h))}
+</script></body></html>

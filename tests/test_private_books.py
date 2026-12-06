@@ -20,6 +20,7 @@ class PrivateBooksTests(unittest.TestCase):
         links = {href for href, _ in index.links}
         self.assertTrue({'academic_english_composition_ja.html',
                          'algorithmic_problem_solving_ja.html',
+                         'lean_recursion_induction_ja.html',
                          *(name + '/' for name in WORKBOOKS)} <= links)
         for name in WORKBOOKS:
             self.assertFalse((ROOT / 'books' / name).exists())
