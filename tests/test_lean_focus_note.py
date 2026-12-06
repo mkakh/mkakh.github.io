@@ -21,10 +21,11 @@ class FocusNoteTests(unittest.TestCase):
         self.assertNotRegex('\n'.join(definitions), r'\b(sorry|admit|axiom|unsafe)\b|\.\.\.')
         self.assertIn('partial def infIncr', definitions[0])
         self.assertNotIn('未コンパイル', text)
+        self.assertNotIn('コンパイル未確認', text)
         self.assertNotIn('Lean がない', text)
         self.assertIn('simp only [dite_eq_right h]', text)
         self.assertEqual([i for i in Page(text).ids],
-                         ['recursion', 'map', 'struct', 'wf', 'ind', 'dfs'])
+                         ['recursion', 'map', 'struct', 'wf', 'ind', 'strong-wf', 'dfs'])
 
     @unittest.skipUnless(os.environ.get('LEAN_BIN'), 'Set LEAN_BIN to Lean 4.36.0')
     def test_extracted_lean_and_tactic_contexts(self):
@@ -69,6 +70,21 @@ example : down 4 = 4 := by decide
 example : twice 4 = 8 := by decide
 end FocusCheck
 '''
+        added = next(b for b in blocks if b.startswith('-- 通常の自然数帰納法'))
+        chunks = [part.strip() for part in re.split(r'^-- .+$', added, flags=re.M) if part.strip()]
+        self.assertEqual(len(chunks), 4)
+        ordinary = chunks[0].replace('| zero => ...', '| zero => exact h0').replace(
+            '| succ k ih => ...', '| succ k ih => exact hs k ih')
+        strong = chunks[1].replace('| ind n ih => ...', '| ind n ih => exact step n ih')
+        extra = 'example (P : Nat → Prop) (h0 : P 0) (hs : ∀ n, P n → P (n+1)) (n : Nat) : P n := by' + chr(10)
+        extra += chr(10).join('  ' + line for line in ordinary.splitlines()) + chr(10)
+        extra += 'example (P : Nat → Prop) (step : ∀ n, (∀ m, m < n → P m) → P n) (n : Nat) : P n := by' + chr(10)
+        extra += chr(10).join('  ' + line for line in strong.splitlines()) + chr(10)
+        extra += 'example (P : Nat → Prop) (step : ∀ n, (∀ m, m < n → P m) → P n) (n : Nat) : P n := by' + chr(10)
+        extra += '  ' + chunks[2] + chr(10) + '  case h n ih => exact step n ih' + chr(10)
+        extra += 'example {S : Type} {R : S → S → Prop} (wf : WellFounded R) (P : S → Prop) (step : ∀ x, (∀ y, R y x → P y) → P x) (x : S) : P x := by' + chr(10)
+        extra += '  ' + chunks[3] + chr(10) + '  case h x ih => exact step x ih' + chr(10)
+        source = source.replace('end FocusCheck', extra + 'end FocusCheck')
         # infIncr is a deliberate nonterminating example: elaborate, never evaluate it.
         self.assertNotRegex(source, r'#eval\s+infIncr')
         with tempfile.TemporaryDirectory() as directory:

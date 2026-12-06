@@ -66,6 +66,46 @@ halveSteps の実行列：
 termination_by p w => (p, w)
 decreasing_by repeat' omega</pre><p><code>(2,0) → (1,3)</code> では、和は 2 から 4 に増えるが、辞書式順序では第一成分が減るのでよい。今回なら <code>4*p+w</code> でも減少する。</p><p>これらは整礎再帰の測度の選択であって、帰納法を適用したわけではない。</p></details></section>
 <section id="ind"><h2>4. 帰納法は IH の型で選ぶ</h2><p>同じ <code>halveSteps n ≤ n</code> を証明する場合でも、帰納法によって得られる仮定が異なる。</p><div class="scroll"><table><thead><tr><th>方法</th><th>帰納法の仮定（IH）</th></tr></thead><tbody><tr><td>通常の帰納法<br><code>induction n</code></td><td><code>ih : P k</code><br>ゴールは <code>P (k+1)</code></td></tr><tr><td>強い帰納法<br><code>induction n using Nat.strongRecOn</code></td><td><code>ih : ∀ m, m &lt; n → P m</code></td></tr><tr><td>関数帰納法<br><code>induction n using halveSteps.induct</code></td><td><code>ih : P (n / 2)</code><br>再帰する分岐の場合</td></tr><tr><td>一般の整礎帰納法<br><code>WellFounded.induction</code></td><td><code>ih : ∀ y, R y x → P y</code></td></tr></tbody></table></div>
+<h3 id="strong-wf">通常の帰納法 vs 強い帰納法 vs 整礎帰納法</h3>
+<p><strong>強い（strong）とは、通常の帰納法よりも帰納法の仮定（IH）が広いという意味。</strong> 整礎帰納法より強いという意味ではない。</p>
+<div class="pair"><div><h3>通常の自然数帰納法</h3><pre>基底：P 0
+ステップ：P k → P (k+1)
+
+P 10 を示すとき：
+ih : P 9
+⊢ P 10</pre><p>直前の値についての IH を使う。</p></div><div><h3>強い帰納法（完全帰納法）</h3><pre>∀ n, (∀ m, m &lt; n → P m) → P n
+
+P 10 を示すとき：
+ih : ∀ m, m &lt; 10 → P m
+⊢ P 10</pre><p><code>P 0</code> から <code>P 9</code> まで必要なものを使える。<code>n = 0</code> では小さい自然数がないため、基底ケースもこの形式に含まれる。</p></div></div>
+<p><strong>証明原理としての強さは同じ。</strong> 通常の帰納法で <code>Q n := ∀ m ≤ n, P m</code> を証明すれば、強い帰納法を導ける。逆に、強い帰納法では直前の値についての IH を選べば通常の帰納法を実現できる。違いは証明の書きやすさにある。</p>
+<div class="pair"><div><h3>Strong / Complete induction</h3><pre>ih : ∀ m : Nat, m &lt; n → P m
+⊢ P n</pre><p>比較関係は自然数上の <code>&lt;</code> に固定。</p></div><div><h3>Well-founded induction（整礎帰納法）</h3><pre>wf : WellFounded R
+x : S
+ih : ∀ y : S, R y x → P y
+⊢ P x</pre><p>比較関係 <code>R : S → S → Prop</code> を選べる。ただし整礎性の証明が必要。</p></div></div>
+<pre>整礎帰納法：R を任意の整礎関係とする
+    ↓ S = Nat, R = (· &lt; ·) に特殊化
+強い帰納法（完全帰納法）
+    ↔ 通常の自然数帰納法（論理的に同値）</pre>
+<p>つまり、強い帰納法は自然数上の整礎帰納法。一般の整礎帰納法なら、リストの長さ、DFS の未訪問集合の大きさ、辞書式順序などを比較関係として使える。</p>
+<h3>Lean での書き分け</h3>
+<pre>-- 通常の自然数帰納法
+induction n with
+| zero => ...
+| succ k ih => ...
+
+-- 強い帰納法（自然数専用）
+induction n using Nat.strongRecOn with
+| ind n ih => ...
+
+-- 自然数上の &lt; を使う整礎帰納法
+induction n using Nat.lt_wfRel.wf.induction
+
+-- 独自の整礎関係（wf : WellFounded R）
+induction x using wf.induction</pre>
+<p><code>Nat.lt_wfRel</code> は自然数上の整礎関係、<code>.wf</code> は整礎性の証明、<code>.induction</code> はそこから得られる帰納原理。今回の <code>halveSteps</code> では <code>Nat.strongRecOn</code> と長い方で実質同じ IH が得られるので、短い方で十分。</p>
+<p class="small">参考：<a href="https://lean-lang.org/doc/reference/latest/Basic-Types/Natural-Numbers/">Lean Reference: Natural Numbers</a> ／ <a href="https://lean-lang.org/doc/api/Init/WF.html">Init.WF</a>。</p>
 <h3>今回の強い帰納法</h3><pre>theorem halve_le_wf (n : Nat) : halveSteps n ≤ n := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
