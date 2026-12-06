@@ -2,90 +2,126 @@ import Lean
 
 namespace RecursionLesson
 
-theorem from_wellFounded {α : Type} {r : α → α → Prop}
-    (wf : WellFounded r) (P : α → Prop)
-    (step : ∀ x, (∀ y, r y x → P y) → P x)
-    (x : α) : P x := by
-  exact wf.induction x step
+universe u v
 
-def twice : Nat → Nat
-  | 0 => 0
-  | n + 1 => twice n + 2
+def Ind {α : Sort u} (r : α → α → Prop) : Prop :=
+  ∀ P : α → Prop,
+    (∀ x, (∀ y, r y x → P y) → P x) → ∀ x, P x
 
-#eval twice 3
+theorem wf_iff_ind {α : Sort u} (r : α → α → Prop) :
+    WellFounded r ↔ Ind r := by
+  constructor
+  · intro wf P step x
+    exact wf.induction x step
+  · intro ind
+    exact ⟨ind (Acc r) (fun x ih => Acc.intro x ih)⟩
 
-example : twice 3 = 6 := by
-  rfl
+def NatOrdinary : Prop :=
+  ∀ P : Nat → Prop,
+    P 0 → (∀ n, P n → P (n + 1)) → ∀ n, P n
 
-theorem twice_eq_add (n : Nat) : twice n = n + n := by
-  induction n with
-  | zero =>
-      rfl
-  | succ k ih =>
-      simp only [twice]
-      rw [ih]
+def NatStrong : Prop := Ind (fun m n : Nat => m < n)
+
+theorem ordinary_to_strong (ord : NatOrdinary) : NatStrong := by
+  intro P step
+  have hQ : ∀ n, ∀ m, m < n → P m := by
+    apply ord (fun n => ∀ m, m < n → P m)
+    · intro m hm
       omega
+    · intro n ih m hm
+      by_cases h : m < n
+      · exact ih m h
+      · have heq : m = n := by omega
+        subst m
+        exact step n ih
+  intro n
+  exact hQ (n + 1) n (by omega)
 
-def count : List Nat → Nat
-  | [] => 0
-  | _ :: xs => count xs + 1
+theorem strong_to_ordinary (strong : NatStrong) : NatOrdinary := by
+  intro P base next
+  apply strong P
+  intro n ih
+  cases n with
+  | zero => exact base
+  | succ n => exact next n (ih n (by omega))
 
-theorem count_eq_length (xs : List Nat) : count xs = xs.length := by
+theorem ordinary_iff_strong : NatOrdinary ↔ NatStrong :=
+  ⟨ordinary_to_strong, strong_to_ordinary⟩
+
+theorem nat_strong : NatStrong :=
+  (wf_iff_ind _).mp Nat.lt_wfRel.wf
+
+theorem measure_ind {α : Sort u} (μ : α → Nat) :
+    Ind (fun y x => μ y < μ x) :=
+  (wf_iff_ind _).mp (measure μ).wf
+
+theorem inverse_image_ind {α : Sort u} {β : Sort v}
+    {r : β → β → Prop} (wf : WellFounded r) (f : α → β) :
+    Ind (fun y x => r (f y) (f x)) :=
+  (wf_iff_ind _).mp (InvImage.wf f wf)
+
+def LexNat : (Nat × Nat) → (Nat × Nat) → Prop :=
+  Prod.Lex (fun a b : Nat => a < b) (fun a b : Nat => a < b)
+
+theorem lex_ind : Ind LexNat :=
+  (wf_iff_ind _).mp (Prod.lex Nat.lt_wfRel Nat.lt_wfRel).wf
+
+theorem lex_ind_from_ordinary (ord : NatOrdinary) : Ind LexNat := by
+  intro P step
+  have outer : ∀ a, ∀ b, P (a, b) := by
+    apply ordinary_to_strong ord (fun a => ∀ b, P (a, b))
+    intro a iha
+    apply ordinary_to_strong ord (fun b => P (a, b))
+    intro b ihb
+    apply step (a, b)
+    intro y hy
+    rcases y with ⟨a', b'⟩
+    cases hy with
+    | left _ _ h => exact iha a' h b'
+    | right _ h => exact ihb b' h
+  intro x
+  exact outer x.1 x.2
+
+theorem no_nat_rank_lex :
+    ¬ ∃ μ : Nat × Nat → Nat,
+      ∀ x y, LexNat x y → μ x < μ y := by
+  rintro ⟨μ, hμ⟩
+  have lower : ∀ n, n ≤ μ (0, n) := by
+    intro n
+    induction n with
+    | zero => omega
+    | succ n ih =>
+        have h := hμ (0, n) (0, n + 1) (Prod.Lex.right 0 (by omega))
+        omega
+  have hlt := hμ (0, μ (1, 0)) (1, 0) (Prod.Lex.left _ _ (by omega))
+  have hlo := lower (μ (1, 0))
+  omega
+
+inductive Tail {α : Type u} : List α → List α → Prop where
+  | step (a : α) (xs : List α) : Tail xs (a :: xs)
+
+theorem tail_wf {α : Type u} : WellFounded (@Tail α) := by
+  constructor
+  intro xs
   induction xs with
   | nil =>
-      rfl
-  | cons x xs ih =>
-      simp only [count, List.length_cons]
-      rw [ih]
+      apply Acc.intro
+      intro ys h
+      cases h
+  | cons a xs ih =>
+      apply Acc.intro
+      intro ys h
+      cases h
+      exact ih
 
-def halveDepth (n : Nat) : Nat :=
-  if n = 0 then 0 else halveDepth (n / 2) + 1
-termination_by n
-decreasing_by omega
+theorem tail_ind {α : Type u} : Ind (@Tail α) :=
+  (wf_iff_ind _).mp tail_wf
 
-#eval halveDepth 3
-
-theorem halveDepth_le (n : Nat) : halveDepth n ≤ n := by
-  induction n using Nat.strongRecOn with
-  | ind n ih =>
-      by_cases hz : n = 0
-      · simp [halveDepth, hz]
-      · have hlt : n / 2 < n := by omega
-        have small : halveDepth (n / 2) ≤ n / 2 := ih (n / 2) hlt
-        rw [halveDepth]
-        split <;> omega
-
-def consume (todo done : List Nat) : Nat :=
-  match todo with
-  | [] => done.length
-  | x :: xs => consume xs (x :: done)
-termination_by todo.length
-decreasing_by simp_all
-
-theorem consume_total (todo done : List Nat) :
-    consume todo done = todo.length + done.length := by
-  induction todo generalizing done with
-  | nil =>
-      simp [consume]
-  | cons x xs ih =>
-      simp only [consume, List.length_cons]
-      rw [ih]
-      simp only [List.length_cons]
-      omega
-
-def countdown : Nat → Nat → Nat
-  | 0, _ => 0
-  | a + 1, 0 => countdown a 5 + 1
-  | a + 1, b + 1 => countdown (a + 1) b + 1
-termination_by a b => (a, b)
-decreasing_by all_goals simp_wf <;> omega
-
-#eval countdown 2 1
-
-def twiceViaRec (n : Nat) : Nat :=
-  Nat.rec 0 (fun _ previous => previous + 2) n
-
-example : twiceViaRec 3 = 6 := by
-  rfl
+theorem ind_subrelation {α : Sort u} {r s : α → α → Prop}
+    (sub : ∀ {y x}, r y x → s y x) (hs : Ind s) : Ind r := by
+  intro P step
+  apply hs P
+  intro x ih
+  exact step x (fun y hy => ih y (sub hy))
 
 end RecursionLesson

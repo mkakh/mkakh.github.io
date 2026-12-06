@@ -1,4 +1,4 @@
-"""Well-founded induction comparison: runnable-source parity and teaching safeguards."""
+"""Formal induction principles: runnable-source parity and teaching safeguards."""
 import os
 import re
 import subprocess
@@ -46,33 +46,33 @@ class RecursionLessonTests(unittest.TestCase):
     def test_exact_download_parity_and_no_proof_holes(self):
         lesson = Lesson(HTML.read_text())
         source = SOURCE.read_text()
-        self.assertEqual(len(lesson.runnable), 2)
+        self.assertEqual(len(lesson.runnable), 8)
         self.assertEqual('\n'.join(lesson.runnable), source)
         self.assertEqual(re.findall(r'^import .+$', source, re.M), ['import Lean'])
         self.assertTrue(source.startswith('import Lean\n'))
         self.assertTrue(source.endswith('end RecursionLesson\n'))
         self.assertNotRegex(source, r'\b(sorry|admit|axiom|unsafe|partial)\b|\.\.\.|…')
         self.assertGreaterEqual(len(lesson.conceptual), 5)
-        self.assertEqual(HTML.read_text().count('説明図 · Leanに入力するコードではありません'), len(lesson.conceptual))
+        self.assertEqual(HTML.read_text().count('数式・原理の型（Leanソースではない）'), len(lesson.conceptual))
         self.assertNotIn('⊢', source)
 
-    def test_concrete_progression_and_self_checks(self):
+    def test_formal_comparison_and_derivations(self):
         text = HTML.read_text()
         page = Page(text)
-        ordered = ['answer', 'strength', 'nat', 'wf', 'instances',
-                   'structural', 'functional', 'map', 'check', 'appendix']
+        ordered = ['principle', 'nat', 'measure', 'lex', 'structural',
+                   'strength', 'functional', 'summary']
         self.assertEqual([i for i in page.ids if i in ordered], ordered)
-        self.assertEqual(Lesson(text).checks, 5)
-        self.assertEqual(text.count('<summary>答えと理由</summary>'), 5)
-        for term in ['論理的な証明能力', 'IHの範囲', '対象・関係の一般性',
-                     '二重の普通の帰納法', '無限に降り続けられない',
-                     'すべての減少', 'WellFounded r', 'wf.induction',
-                     '一対一ではない', 'Q n', 'from_wellFounded']:
+        self.assertEqual(Lesson(text).checks, 0)
+        for term in ['wf_iff_ind', 'ordinary_to_strong', 'strong_to_ordinary',
+                     'inverse_image_ind', 'lex_ind_from_ordinary',
+                     'no_nat_rank_lex', 'tail_ind', 'ind_subrelation',
+                     'Progᵣ(P)', 'Ind(s) ⇒ Ind(r)', '非反射的推移閉包',
+                     '述語の変換', 'definitional equality']:
             self.assertIn(term, text)
-        self.assertLess(text.index('整礎帰納法は何が違う？'), text.index('def twice'))
+        self.assertNotIn('答えと理由', text)
         self.assertNotIn('既出の演習', text)
         self.assertNotIn('以前の会話', text)
-        self.assertIn('整礎帰納法は何が違う？', (BOOK / 'index.html').read_text())
+        self.assertIn('整礎帰納法と帰納原理の比較', (BOOK / 'index.html').read_text())
         self.assertNotIn('省略箇所あり', (BOOK / 'index.html').read_text())
 
     def test_document_policy_and_local_links(self):
@@ -115,7 +115,7 @@ class RecursionLessonTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertNotIn('sorry', result.stdout + result.stderr)
                 self.assertNotIn('warning:', result.stdout + result.stderr)
-                self.assertEqual(result.stdout.splitlines(), ['6', '2', '8'])
+                self.assertEqual(result.stdout, '')
 
 
 if __name__ == '__main__':
