@@ -1,0 +1,303 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>アルゴリズム設計の構成力</title><style>
+:root{color-scheme:light;--bg:#f7f8fa;--paper:#fff;--ink:#1d2939;--sub:#53647a;--accent:#175b68;--line:#dce3e8;--soft:#edf5f6}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Noto Sans JP","Hiragino Kaku Gothic ProN",Meiryo,sans-serif}main{max-width:900px;margin:auto;padding:30px 22px 70px}header{padding:35px 0 24px;border-bottom:3px solid var(--accent)}.kicker{font-size:.78rem;letter-spacing:.14em;color:var(--accent);font-weight:700}h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.35;margin:.5em 0}h2{font-size:1.6rem;line-height:1.45;margin-top:0;color:var(--accent)}h3{font-size:1.15rem;line-height:1.5}h4{margin:.7em 0}p{margin:.65em 0}a{color:var(--accent)}.intro,.chapter,.toc{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:24px;margin:22px 0}.toc a{text-decoration:none;display:block;padding:4px 0}.chapter{scroll-margin-top:16px}.chapter-no{font-size:.8rem;color:var(--sub);letter-spacing:.1em;font-weight:700}.rule{background:var(--soft);border-left:4px solid var(--accent);padding:10px 15px;margin:12px 0}.example{padding:12px 15px;background:#f5f7fa;border-radius:6px;margin:10px 0;white-space:pre-wrap;font-family:system-ui,sans-serif}.exercise{border-top:1px solid var(--line);padding:14px 0}.ex-head{display:flex;align-items:baseline;gap:9px}.ex-head h3{margin:0;flex:1}.ex-head input{accent-color:var(--accent);width:17px;height:17px}.tag{color:var(--sub);font-size:.75rem;white-space:nowrap}.prompt{white-space:pre-wrap}details{border:1px solid var(--line);border-radius:6px;margin:9px 0;padding:8px 12px}summary{cursor:pointer;font-weight:650;color:var(--accent)}details[open] summary{margin-bottom:6px}pre{white-space:pre;overflow:auto;background:#172330;color:#eef5fa;padding:14px;border-radius:7px;font-size:.86rem;line-height:1.5;tab-size:4}code{font-family:ui-monospace,Consolas,monospace}p code{background:#eef2f4;padding:1px 4px;border-radius:4px}table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}th{background:var(--soft)}.small{font-size:.88rem;color:var(--sub)}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}button{font:inherit;font-size:.85rem;padding:5px 10px;border:1px solid var(--line);border-radius:5px;background:white;color:var(--accent);cursor:pointer}.progress{margin-left:auto;color:var(--sub)}.back{font-size:.8rem}footer{color:var(--sub);font-size:.85rem} @media(max-width:600px){main{padding:12px}.chapter,.intro,.toc{padding:15px}.ex-head{flex-wrap:wrap}h2{font-size:1.35rem}}@media print{body{background:white;font-size:11pt}main{max-width:none;padding:0}.chapter,.intro,.toc{border:0;padding:0}.chapter{break-before:page}.toolbar,.back,.ex-head input{display:none}pre{white-space:pre-wrap;background:#f3f4f5;color:black}details{break-inside:avoid}details:not([open])>:not(summary){display:block}a{color:inherit}}
+</style><meta name="robots" content="noindex, nofollow, noarchive, nosnippet"></head><body data-book="algorithm-design"><nav aria-label="教材一覧"><a href="index.html">教材一覧へ</a></nav><main id="top"><header><div class="kicker">SELF-STUDY TEXTBOOK / 日本語版</div><h1>アルゴリズム設計の構成力</h1><p>制約から解法を導き、未知の問題に適応する — 8章・24問 / C++17</p></header><section class="intro"><h2>この教材の狙い</h2><p>既にプログラミング経験があり、難しい問題に合わせて自力でアルゴリズムを設計できるようになりたい人向け。C++の入門書ではない。ABC D/E 相当の問題への橋渡しを意図するが、レベル表示は本書の目安であり公式判定ではない。全8章・24問。</p><p>まず愚直解や数学的なモデルから正しさを構成し、次に制約に合わせて効率化する。STLやデータ構造を使うことは禁止しない。禁止するのは、理由を理解せず解法全体を模倣すること。</p><p>各問は、問題・例・ヒント・設計方針・正当性・計算量・C++17の解答関数から成る。入力パーサや main は省略し、設計に集中する。添字は0-based、区間は原則 [l,r)。グラフは隣接リスト、重み付き辺は pair&lt;行き先, 重み&gt;。N は正、特に指定がなければ入力は問題の制約を満たす。</p><p>実験手順：①15〜30分で愚直解と計算量を書く。②制約に合う設計を作る。③実装。④小さなケースで愚直解と照合する。⑤解けない場合はヒントだけ開く。⑥模範解答を閉じて再実装し、必要なら翌日に条件を一つ変えて解く。</p><p>C++コードの共通ヘッダ（GCC環境用。標準ライブラリの個別ヘッダに置き換えてもよい）：</p><pre><code>#include &lt;bits/stdc++.h&gt;
+using namespace std;
+using ll = long long;</code></pre><p>自分の回答用 main で solve(...) を呼ぶ。全解答を一つのファイルに貼ると同名関数が衝突することがあるので、各問を別ファイルにする。</p><div class="toolbar"><button id="close">全解答を閉じる</button><button id="open">全解答を開く（印刷用）</button><span class="progress"></span></div><p class="small">チェックの状態は同じブラウザに保存されます（環境によっては保存されない場合があります）。</p></section><nav class="toc"><h2>目次</h2><a href="#ch1">01　制約から探索空間を再設計する</a><a href="#ch2">02　区間問題：差分・累積和・単調性</a><a href="#ch3">03　答えを探索する：二分探索と貪欲法</a><a href="#ch4">04　グラフ探索を設計する：頂点を拡張する</a><a href="#ch5">05　動的計画法：未来に必要な情報を選ぶ</a><a href="#ch6">06　操作の組み合わせからデータ構造を選ぶ</a><a href="#ch7">07　複数の技法を組み合わせる</a><a href="#ch8">08　総合問題：手法名を与えない設計演習</a></nav><section class="chapter" id="ch1"><div class="chapter-no">CHAPTER 01</div><h2>制約から探索空間を再設計する</h2><p>競技プログラミングで必要なのはアルゴリズム名の暗記ではなく、問題の制約から候補を減らす方法を導くこと。まず正しい愚直解を書けるようにし、どこで同じ計算を繰り返すか調べる。</p><table><tr><th>N の目安</th><th>検討する計算量（実行環境依存）</th></tr><tr><td>20 前後</td><td>O(2^N × poly(N))</td></tr><tr><td>2,000 前後</td><td>O(N²)、場合により O(N² log N)</td></tr><tr><td>200,000 前後</td><td>O(N log N)、O(N)</td></tr><tr><td>1,000,000 以上</td><td>O(N) 前後</td></tr></table><div class="example">設計用メモ：
+1. 何を数える／最適化するか。
+2. 愚直解は何か。
+3. 同じ情報は再利用できるか。
+4. 必要な状態・不変条件は何か。
+5. 計算量と境界条件は何か。</div><p>数値の範囲を確認して long long を選ぶ。以下のコードでは int は添字・小さな値、ll は long long。入出力の書き方より解法の設計に集中する。</p><article class="exercise" id="A01.01"><div class="ex-head"><input type="checkbox" data-ex="A01.01" aria-label="A01.01 完了"><h3>A01.01　等しいラベルの組</h3><span class="tag">導入〜D準備</span></div><div class="prompt">整数配列 a (1≤N≤2×10^5, |a[i]|≤10^9)。i&lt;j かつ a[i]=a[j] の組の個数を求める。
+例：[3,1,3,3,1] → 4。
+愚直な全ペア探索から、同じ値の出現回数を再利用する設計を導け。</div><details><summary>ヒント</summary><p>右端 j を固定したとき、過去に a[j] は何回現れたか。</p></details><details><summary>解答・解説</summary><div class="example">過去の出現回数 cnt[x] を保持する。各 x を見たとき ans += cnt[x]、その後に cnt[x]++。</div><p>各ペアは後ろの要素を処理した時点で一度だけ数えられる。map を用いて O(N log N) 時間、O(N) 空間。N(N−1)/2 が int を超えるため答えは ll。</p><pre><code>ll solve(const vector&lt;int&gt;&amp; a) {
+    map&lt;int,ll&gt; cnt;
+    ll ans=0;
+    for(int x:a) { ans+=cnt[x]; ++cnt[x]; }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A01.02"><div class="ex-head"><input type="checkbox" data-ex="A01.02" aria-label="A01.02 完了"><h3>A01.02　和が上限以下の組</h3><span class="tag">D準備</span></div><div class="prompt">整数配列 a (N≤2×10^5, |a[i]|≤10^9) と K。i&lt;j かつ a[i]+a[j]≤K の組を数える。
+例：a=[4,1,3,2], K=5 → 4。
+元の添字の順序を捨ててよい理由も説明せよ。</div><details><summary>ヒント</summary><p>ソート後に、最小の未処理要素と最大の未処理要素の和を考える。</p></details><details><summary>解答・解説</summary><div class="example">ソートして l,r を両端に置く。a[l]+a[r]≤K なら l と l+1..r の r−l 組が全て成立。そうでなければ r と残りの組は全て不成立。</div><p>値の組の条件は対称で、ソートは各元の要素を一対一に移す。各ステップは成立・不成立を確定した端だけ取り除くため漏れ・重複なし。O(N log N) 時間、ソート用配列 O(N)。</p><pre><code>ll solve(vector&lt;ll&gt; a,ll K) {
+    sort(a.begin(),a.end());
+    int l=0,r=(int)a.size()-1; ll ans=0;
+    while(l&lt;r) {
+        if(a[l]+a[r]&lt;=K) { ans+=r-l; ++l; }
+        else --r;
+    }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A01.03"><div class="ex-head"><input type="checkbox" data-ex="A01.03" aria-label="A01.03 完了"><h3>A01.03　三つの集合から選ぶ</h3><span class="tag">D準備</span></div><div class="prompt">整数配列 A,B,C（各長さ1〜2,000, 要素の絶対値≤10^9）。A[i]+B[j]+C[k]=K を満たす三つ組があるか判定する。
+例：A=[1,4], B=[2,9], C=[3,7], K=13 → Yes (4+2+7)。
+O(N³) を改善せよ。K の絶対値≤10^12。</div><details><summary>ヒント</summary><p>二つの値を決めたとき、三つ目に必要な値は一意に決まる。</p></details><details><summary>解答・解説</summary><div class="example">C をソートする。A と B の全ペアについて K−a−b が C にあるか二分探索する。</div><p>すべての (a,b) を試し、必要な c の存在を正確に判定する。O(|C| log |C|+|A||B| log |C|) 時間、O(|C|) 空間。データ分布を問わず上界が明確。</p><pre><code>bool solve(const vector&lt;ll&gt;&amp; A,const vector&lt;ll&gt;&amp; B,vector&lt;ll&gt; C,ll K) {
+    sort(C.begin(),C.end());
+    for(ll a:A) for(ll b:B)
+        if(binary_search(C.begin(),C.end(),K-a-b)) return true;
+    return false;
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch2"><div class="chapter-no">CHAPTER 02</div><h2>区間問題：差分・累積和・単調性</h2><p>区間 [l,r) の情報を prefix[r]−prefix[l] に変換すると、区間問題を端点の問題へ還元できる。更新と問い合わせの順序を確認し、すべての更新を先に処理できるなら差分配列が使える。</p><div class="example">a = [2, 3, 1, 4]
+p = [0, 2, 5, 6, 10]
+sum([1,3)) = p[3] - p[1] = 4</div><p>尺取りは「右端を伸ばすと条件が単調に悪化する」「左端を進めると回復する」という性質が必要。負の値がある場合に成立するとは限らない。</p><article class="exercise" id="A02.01"><div class="ex-head"><input type="checkbox" data-ex="A02.01" aria-label="A02.01 完了"><h3>A02.01　一括更新後の最大負荷</h3><span class="tag">D準備</span></div><div class="prompt">長さ N のゼロ配列。Q 回の区間加算 (l,r,x) を全て行った後の最大値を返す。0≤l&lt;r≤N, |x|≤10^9, N,Q≤2×10^5。
+例：N=5, [(0,3,2),(2,5,4),(1,4,-1)] → 配列[2,1,5,3,4]、答え5。</div><details><summary>ヒント</summary><p>各更新の影響が変化するのはどの2箇所か。</p></details><details><summary>解答・解説</summary><div class="example">差分 d[l]+=x, d[r]-=x。累積値を左から計算し最大を取る。</div><p>各更新が寄与するのは l≤i&lt;r の範囲だけ。線形性で全更新も成立。O(N+Q) 時間、O(N) 空間。全要素が負になる場合に max の初期値を0にしてはいけない。</p><pre><code>ll solve(int n,const vector&lt;tuple&lt;int,int,ll&gt;&gt;&amp; q) {
+    vector&lt;ll&gt; d(n+1); ll cur=0,ans=LLONG_MIN;
+    for(auto [l,r,x]:q) { d[l]+=x; d[r]-=x; }
+    for(int i=0;i&lt;n;++i) { cur+=d[i]; ans=max(ans,cur); }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A02.02"><div class="ex-head"><input type="checkbox" data-ex="A02.02" aria-label="A02.02 完了"><h3>A02.02　予算内の最長区間</h3><span class="tag">D準備</span></div><div class="prompt">非負整数配列 a (N≤2×10^5, 0≤a[i]≤10^9)、K≥0。和が K 以下の連続区間の最大長を求める。空区間可。
+例：[2,1,3,1,1], K=5 → 3。
+負数を許すとこの設計が壊れる例も示せ。</div><details><summary>ヒント</summary><p>右端を一つずつ伸ばし、和が大きすぎる間だけ左端を進める。</p></details><details><summary>解答・解説</summary><div class="example">区間 [l,r] の和を保持する。条件違反の間 l を進め、各 r で最長長さを更新。負数を許す反例は [5,-5], K=0。</div><p>非負なので一度除外した左端は後から復活させる必要がない。各添字が最大1回ずつ移動し O(N) 時間、O(1) 追加空間。反例では最初の5を捨てると長さ2を見落とす。</p><pre><code>int solve(const vector&lt;ll&gt;&amp; a,ll K) {
+    int l=0,ans=0; ll sum=0;
+    for(int r=0;r&lt;(int)a.size();++r) {
+        sum+=a[r];
+        while(sum&gt;K) sum-=a[l++];
+        ans=max(ans,r-l+1);
+    }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A02.03"><div class="ex-head"><input type="checkbox" data-ex="A02.03" aria-label="A02.03 完了"><h3>A02.03　負数も含む区間和の個数</h3><span class="tag">D〜E練習</span></div><div class="prompt">整数配列 a (N≤2×10^5, |a[i]|≤10^9)、|K|≤10^15。空でない連続区間のうち和がちょうど K の個数を求める。
+例：[1,-1,1,-1], K=0 → 4。</div><details><summary>ヒント</summary><p>prefix[r]−prefix[l]=K を prefix[l] について解く。l&lt;r をどう保証するか。</p></details><details><summary>解答・解説</summary><div class="example">現在の累積和 s に対して、過去の s−K の出現回数を足す。初期 prefix[0]=0 を登録。問い合わせを更新より先に行う。</div><p>空区間を除くため現在の累積和は数えた後で登録する。各区間は右端ごとに一度だけ数える。map で O(N log N) 時間、O(N) 空間。</p><pre><code>ll solve(const vector&lt;ll&gt;&amp; a,ll K) {
+    map&lt;ll,ll&gt; cnt; cnt[0]=1;
+    ll s=0,ans=0;
+    for(ll x:a) { s+=x; ans+=cnt[s-K]; ++cnt[s]; }
+    return ans;
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch3"><div class="chapter-no">CHAPTER 03</div><h2>答えを探索する：二分探索と貪欲法</h2><p>最適化問題を「候補値 X が実現可能か」という判定問題へ変換する。判定が単調なら二分探索できる。難しい部分は二分探索そのものではなく、判定器の設計と正当性。</p><div class="example">最大の実現可能な X： feasible(lo)=true, feasible(hi)=false
+while hi-lo &gt; 1: mid = lo + (hi-lo)/2
+  feasible(mid) なら lo=mid、そうでなければ hi=mid
+答えは lo</div><p>貪欲法では局所的選択が最適解を失わない理由を示す。交換論法・支配関係を利用する。「最も大きい値を選ぶから最適」は証明ではない。</p><article class="exercise" id="A03.01"><div class="ex-head"><input type="checkbox" data-ex="A03.01" aria-label="A03.01 完了"><h3>A03.01　センサ配置の最小間隔を最大化</h3><span class="tag">D〜E練習</span></div><div class="prompt">候補位置 x[0..N) は相異なる整数 (0≤x[i]≤10^9, 2≤K≤N≤2×10^5)。K 個を選び、隣り合う選択位置の最小距離を最大化する。
+例：[0,3,4,8,12], K=3 → 4。</div><details><summary>ヒント</summary><p>距離 d が実現可能かを、左から最も早い選択をすることで判定する。</p></details><details><summary>解答・解説</summary><div class="example">候補距離 d 以上離れた最左位置を順に選び、K個以上選べるか調べる。d の実現可能性は単調減少。</div><p>最も左の候補を選べば任意の実現可能解の対応する位置より右にならない（帰納法）。したがって選べる数を損なわない。O(N log N + N log 10^9)、O(N) 空間。</p><pre><code>ll solve(vector&lt;ll&gt; x,int k) {
+    sort(x.begin(),x.end());
+    auto ok=[&amp;](ll d){
+        int c=1; ll last=x[0];
+        for(int i=1;i&lt;(int)x.size();++i)
+            if(x[i]-last&gt;=d) { last=x[i]; ++c; }
+        return c&gt;=k;
+    };
+    ll lo=0,hi=x.back()-x.front()+1;
+    while(hi-lo&gt;1) { ll m=lo+(hi-lo)/2; if(ok(m)) lo=m; else hi=m; }
+    return lo;
+}</code></pre></details></article><article class="exercise" id="A03.02"><div class="ex-head"><input type="checkbox" data-ex="A03.02" aria-label="A03.02 完了"><h3>A03.02　連続したジョブの分割</h3><span class="tag">D〜E練習</span></div><div class="prompt">正整数の処理時間 a (N≤2×10^5, a[i]≤10^9) を順序を変えずに高々 K 個の空でない連続ブロックに分ける (1≤K≤N)。各ブロック和の最大値を最小化する。
+例：[7,2,5,10,8], K=2 → 18。</div><details><summary>ヒント</summary><p>上限 X を固定し、可能な限り長いブロックを作ると必要なブロック数はどうなるか。</p></details><details><summary>解答・解説</summary><div class="example">各ブロック和を X 以下にする。入らなくなったら新ブロック。個数≤K が判定。</div><p>各貪欲ブロックの右端は、同じ個数のブロックで到達できる最右端以上（正値）。よって必要個数が最小。最大要素−1 を不可能側、全和を可能側に置く。O(N log Σa)、O(1) 追加空間。</p><pre><code>ll solve(const vector&lt;ll&gt;&amp; a,int k) {
+    ll lo=*max_element(a.begin(),a.end())-1;
+    ll hi=accumulate(a.begin(),a.end(),0LL);
+    auto ok=[&amp;](ll cap){
+        int blocks=1; ll s=0;
+        for(ll x:a) {
+            if(x&gt;cap) return false;
+            if(s+x&gt;cap) { ++blocks; s=0; }
+            s+=x;
+        }
+        return blocks&lt;=k;
+    };
+    while(hi-lo&gt;1) { ll m=lo+(hi-lo)/2; if(ok(m)) hi=m; else lo=m; }
+    return hi;
+}</code></pre></details></article><article class="exercise" id="A03.03"><div class="ex-head"><input type="checkbox" data-ex="A03.03" aria-label="A03.03 完了"><h3>A03.03　最大個数の予約</h3><span class="tag">D準備</span></div><div class="prompt">N 個の予約区間 [l,r) (l&lt;r, N≤2×10^5, |l|,|r|≤10^9) から、重複しないものを最大個数選ぶ。端点の接触は許す。
+例：[(0,4),(1,2),(2,3),(3,5)] → 3。</div><details><summary>ヒント</summary><p>次の予約の開始時刻にとって有利なのは、早く終了する予約。</p></details><details><summary>解答・解説</summary><div class="example">終了時刻の昇順にソートし、最後に選んだ予約の終了以降に始まるものを採用する。</div><p>最適解の最初の予約を最早終了の予約に置き換えても、残りは選択可能。これを繰り返す交換論法。O(N log N)、O(N) 空間。重みがある場合はこの貪欲法では最適とは限らない。</p><pre><code>int solve(vector&lt;pair&lt;ll,ll&gt;&gt; jobs) {
+    sort(jobs.begin(),jobs.end(),[](auto a,auto b){return a.second&lt;b.second;});
+    ll end=LLONG_MIN; int ans=0;
+    for(auto [l,r]:jobs) if(l&gt;=end) { ++ans; end=r; }
+    return ans;
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch4"><div class="chapter-no">CHAPTER 04</div><h2>グラフ探索を設計する：頂点を拡張する</h2><p>グラフ問題の本質は、何を頂点（状態）にするかを決めること。通常の頂点だけで未来の選択を決定できないなら、必要な履歴を状態に追加する。状態数と辺数を必ず見積もる。</p><table><tr><th>辺のコスト</th><th>選択肢</th></tr><tr><td>すべて1</td><td>BFS</td></tr><tr><td>0または1</td><td>0-1 BFS</td></tr><tr><td>すべて非負</td><td>Dijkstra</td></tr><tr><td>DAG</td><td>トポロジカル順のDP（負重みも可）</td></tr></table><div class="example">状態の拡張例：頂点 v だけでは歩数の偶奇が分からない → (v, parity) を頂点とする。
+遷移：(v,p) → (u,1-p)。
+同じ v でも parity が異なれば別状態。</div><article class="exercise" id="A04.01"><div class="ex-head"><input type="checkbox" data-ex="A04.01" aria-label="A04.01 完了"><h3>A04.01　複数の発生源からの距離</h3><span class="tag">D準備</span></div><div class="prompt">無向非重みグラフ G（N,M≤2×10^5）と発生源集合 S（空でない）。全頂点について最も近い発生源からの距離を返す。到達不能は−1。
+例：0−1−2−3−4、S={0,4} → [0,1,2,1,0]。</div><details><summary>ヒント</summary><p>発生源ごとにBFSすると重複探索がある。開始時点のキューを工夫する。</p></details><details><summary>解答・解説</summary><div class="example">全発生源を距離0で同じキューに入れてから通常のBFS。</div><p>仮想的な共通始点を距離0の発生源集合として扱える。BFSの層順により初回訪問は最短。O(N+M) 時間、O(N) 追加空間。</p><pre><code>vector&lt;int&gt; solve(const vector&lt;vector&lt;int&gt;&gt;&amp; g,const vector&lt;int&gt;&amp; S) {
+    vector&lt;int&gt; d(g.size(),-1); queue&lt;int&gt; q;
+    for(int s:S) if(d[s]&lt;0) { d[s]=0; q.push(s); }
+    while(!q.empty()) {
+        int v=q.front(); q.pop();
+        for(int u:g[v]) if(d[u]&lt;0) { d[u]=d[v]+1; q.push(u); }
+    }
+    return d;
+}</code></pre></details></article><article class="exercise" id="A04.02"><div class="ex-head"><input type="checkbox" data-ex="A04.02" aria-label="A04.02 完了"><h3>A04.02　偶数歩で到達</h3><span class="tag">D〜E練習</span></div><div class="prompt">無向非重みグラフ G（N,M≤2×10^5）。s から t への歩道（頂点・辺の再訪可）のうち辺数が偶数の最短長を求める。なければ−1。
+例：三角形0−1−2−0で s=0,t=1 → 2。
+普通の最短距離が奇数なら不可能、という判断が誤りである理由を説明する。</div><details><summary>ヒント</summary><p>偶数か奇数かを状態に追加する。</p></details><details><summary>解答・解説</summary><div class="example">d[v][p] を頂点 v に偶奇 p の歩数で到達する最短距離とする。始点(s,0)、辺で p を反転するBFS。答え d[t][0]。</div><p>元の歩道と拡張グラフの歩道が一対一に対応し、長さも等しい。BFSの最短性より正しい。O(N+M) 時間、O(N) 空間（状態数2N）。</p><pre><code>int solve(const vector&lt;vector&lt;int&gt;&gt;&amp; g,int s,int t) {
+    vector&lt;array&lt;int,2&gt;&gt; d(g.size(),{-1,-1}); queue&lt;pair&lt;int,int&gt;&gt; q;
+    d[s][0]=0; q.push({s,0});
+    while(!q.empty()) {
+        auto [v,p]=q.front(); q.pop();
+        for(int u:g[v]) if(d[u][1-p]&lt;0) {
+            d[u][1-p]=d[v][p]+1; q.push({u,1-p});
+        }
+    }
+    return d[t][0];
+}</code></pre></details></article><article class="exercise" id="A04.03"><div class="ex-head"><input type="checkbox" data-ex="A04.03" aria-label="A04.03 完了"><h3>A04.03　有料の遷移を最小化</h3><span class="tag">D〜E練習</span></div><div class="prompt">有向グラフ G (N,M≤2×10^5)。各辺の費用が0または1。s から t へ到達する最小費用を求める。到達不能は−1。
+例：0→1(1), 0→2(0), 2→1(0), 1→3(1) → 0から3は1。</div><details><summary>ヒント</summary><p>距離が改善されたとき、費用0の遷移をキューの先頭に置く。</p></details><details><summary>解答・解説</summary><div class="example">deque を使った0-1 BFS。改善時に費用0なら push_front、1なら push_back。確定済みの頂点は再処理しない。</div><p>未確定の候補距離は最小値 d と d+1 に収まる順序で処理される（0-1 BFS の不変条件）。取り出した最初の未確定頂点の距離は確定。O(N+M) 時間、O(N+M) 追加空間（重複キュー候補込み）。</p><pre><code>int solve(const vector&lt;vector&lt;pair&lt;int,int&gt;&gt;&gt;&amp; g,int s,int t) {
+    const int INF=INT_MAX; vector&lt;int&gt; d(g.size(),INF); vector&lt;char&gt; done(g.size());
+    deque&lt;int&gt; q; d[s]=0; q.push_back(s);
+    while(!q.empty()) {
+        int v=q.front(); q.pop_front();
+        if(done[v]) continue;
+        done[v]=1;
+        for(auto [u,w]:g[v]) if(d[v]+w&lt;d[u]) {
+            d[u]=d[v]+w;
+            if(w==0) q.push_front(u); else q.push_back(u);
+        }
+    }
+    return d[t]==INF?-1:d[t];
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch5"><div class="chapter-no">CHAPTER 05</div><h2>動的計画法：未来に必要な情報を選ぶ</h2><p>DPとは、同じ部分問題を再利用して全探索を圧縮する設計。状態は「過去の詳細を捨てても、残りの選択に必要な情報が揃う」ように定義する。</p><div class="example">設計の順序：
+状態の日本語定義 → 初期値 → 遷移 → 計算順序 → 答え → 到達不能値
+例：dp[i][b] = 最初の i 個から総費用 b で得られる最大価値。</div><p>最大化の到達不能は −∞ 相当、最小化は +∞ 相当を用いる。未到達状態から加算しない。1次元への圧縮では更新順序が意味を変える（0/1選択は通常後ろから）。</p><article class="exercise" id="A05.01"><div class="ex-head"><input type="checkbox" data-ex="A05.01" aria-label="A05.01 完了"><h3>A05.01　連続禁止の選択</h3><span class="tag">D準備</span></div><div class="prompt">価値 a[i] (|a[i]|≤10^9, N≤2×10^5) がある。隣接する2項目を同時には選べない。最大合計価値を求める。空選択可。
+例：[5,1,4,9,2] → 14。
+直前の選択を覚える2状態DPを作り、1次元に圧縮できる理由も考える。</div><details><summary>ヒント</summary><p>直前を選んでいない状態からだけ現在を選べる。</p></details><details><summary>解答・解説</summary><div class="example">skip,take を直前の不採用・採用で終わる最大値とする。new_skip=max(skip,take), new_take=skip+x。</div><p>最後の項目を採用する／しないで全候補が分割される。空選択可なので初期 skip=0、take は到達不能。O(N) 時間、O(1) 空間。dp[i]=max(dp[i−1],dp[i−2]+a[i−1]) とも書ける。</p><pre><code>ll solve(const vector&lt;ll&gt;&amp; a) {
+    ll skip=0,take=LLONG_MIN/4;
+    for(ll x:a) { ll ns=max(skip,take),nt=skip+x; skip=ns; take=nt; }
+    return max(skip,take);
+}</code></pre></details></article><article class="exercise" id="A05.02"><div class="ex-head"><input type="checkbox" data-ex="A05.02" aria-label="A05.02 完了"><h3>A05.02　ちょうど予算を使う選択</h3><span class="tag">D〜E練習</span></div><div class="prompt">N≤200 個の品物 (費用 1≤c≤W, 価値 |v|≤10^9)。各品物を高々1回選び、総費用がちょうど W (0≤W≤10^4) の最大価値を求める。実現不能は nullopt。W=0では品物がなくてもよい（費用は正）。
+例：[(2,5),(3,8),(4,10)], W=5 → 13。</div><details><summary>ヒント</summary><p>費用を状態にする。更新順序に注意。</p></details><details><summary>解答・解説</summary><div class="example">dp[b] をこれまでの品物で費用ちょうど b の最大価値とする。品物ごとに b=W..c の降順で dp[b−c]+v を試す。</div><p>降順更新なら参照する b−c は現在の品物でまだ更新されておらず、二重使用を防ぐ。O(NW) 時間、O(W) 空間。負価値の到達可能状態と未到達を区別。</p><pre><code>optional&lt;ll&gt; solve(const vector&lt;pair&lt;int,ll&gt;&gt;&amp; items,int W) {
+    const ll NEG=LLONG_MIN/4; vector&lt;ll&gt; dp(W+1,NEG); dp[0]=0;
+    for(auto [c,v]:items) for(int b=W;b&gt;=c;--b)
+        if(dp[b-c]!=NEG) dp[b]=max(dp[b],dp[b-c]+v);
+    if(dp[W]==NEG) return nullopt;
+    return dp[W];
+}</code></pre></details></article><article class="exercise" id="A05.03"><div class="ex-head"><input type="checkbox" data-ex="A05.03" aria-label="A05.03 完了"><h3>A05.03　依存関係の最長経路</h3><span class="tag">D〜E練習</span></div><div class="prompt">DAG G (N,M≤2×10^5)、辺に費用ではなく得点 w (|w|≤10^9) が付く。s から t への最大得点の有向パスを求める。空パスは s=t のとき許す。到達不能は nullopt。
+例：0→1(3), 0→2(2), 1→3(−1), 2→3(4) → 6。</div><details><summary>ヒント</summary><p>頂点番号順でなく、依存関係の順に処理する。</p></details><details><summary>解答・解説</summary><div class="example">入次数からトポロジカル順を作り、dp[s]=0、他は未到達。各辺 v→u で dp[u]=max(dp[u],dp[v]+w)。</div><p>DAGの順序では v を処理する前に全ての先行頂点が処理済み。最後の辺による分解で漸化式の完全性が示せる。O(N+M) 時間、O(N) 空間。負辺も問題ない。</p><pre><code>optional&lt;ll&gt; solve(const vector&lt;vector&lt;pair&lt;int,ll&gt;&gt;&gt;&amp; g,int s,int t) {
+    int n=g.size(); vector&lt;int&gt; indeg(n); queue&lt;int&gt; q;
+    for(auto &amp;es:g) for(auto [u,w]:es) ++indeg[u];
+    for(int i=0;i&lt;n;++i) if(indeg[i]==0) q.push(i);
+    const ll NEG=LLONG_MIN/4; vector&lt;ll&gt; dp(n,NEG); dp[s]=0;
+    while(!q.empty()) {
+        int v=q.front(); q.pop();
+        for(auto [u,w]:g[v]) {
+            if(dp[v]!=NEG) dp[u]=max(dp[u],dp[v]+w);
+            if(--indeg[u]==0) q.push(u);
+        }
+    }
+    if(dp[t]==NEG) return nullopt;
+    return dp[t];
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch6"><div class="chapter-no">CHAPTER 06</div><h2>操作の組み合わせからデータ構造を選ぶ</h2><p>データ構造を選ぶときは名前からではなく、必要な操作の組み合わせから考える。更新頻度、問い合わせの種類、順序、削除の有無が選択を決める。標準ライブラリや既知のデータ構造を使ってよい。目的は適切な選択と組み合わせ。</p><table><tr><th>必要な操作</th><th>候補</th></tr><tr><td>最小要素の取り出し＋挿入</td><td>priority_queue（比較関数に注意）</td></tr><tr><td>集合の結合＋連結判定</td><td>DSU</td></tr><tr><td>一点加算＋区間和</td><td>Fenwick tree</td></tr><tr><td>一点変更＋区間集約</td><td>Segment tree</td></tr><tr><td>順序つき集合の下限検索・削除</td><td>set / multiset</td></tr></table><p>以下の実装は小さな再利用可能な部品。実戦では信頼できるライブラリを使い、APIの添字・単位元・計算量を確認すればよい。</p><article class="exercise" id="A06.01"><div class="ex-head"><input type="checkbox" data-ex="A06.01" aria-label="A06.01 完了"><h3>A06.01　増える通信路</h3><span class="tag">D準備</span></div><div class="prompt">N≤2×10^5 台の端末。操作 Q≤2×10^5： (0,u,v) は無向通信路の追加、(1,u,v) は連結判定。各判定の真偽を順に返す。辺は削除されない。
+例：N=4, [(0,0,1),(1,0,2),(0,1,2),(1,0,2)] → [false,true]。</div><details><summary>ヒント</summary><p>毎回BFSでは重複が大きい。連結成分の集合を管理する。</p></details><details><summary>解答・解説</summary><div class="example">DSUで同じ成分の代表元を管理し、追加は unite、判定は root の一致。</div><p>辺追加は2成分を結合するだけ。path compression と union by size で償却 O(α(N)) / 操作。O(N+Qα(N)) 時間（出力含む）、O(N) 追加空間。</p><pre><code>struct DSU {
+    vector&lt;int&gt; p;
+    DSU(int n):p(n,-1){}
+    int root(int x){return p[x]&lt;0?x:p[x]=root(p[x]);}
+    void unite(int x,int y){
+        x=root(x); y=root(y); if(x==y)return;
+        if(p[x]&gt;p[y]) swap(x,y);
+        p[x]+=p[y]; p[y]=x;
+    }
+};
+vector&lt;bool&gt; solve(int n,const vector&lt;array&lt;int,3&gt;&gt;&amp; ops) {
+    DSU d(n); vector&lt;bool&gt; ans;
+    for(auto [type,u,v]:ops)
+        if(type==0) d.unite(u,v); else ans.push_back(d.root(u)==d.root(v));
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A06.02"><div class="ex-head"><input type="checkbox" data-ex="A06.02" aria-label="A06.02 完了"><h3>A06.02　更新と区間和の混在</h3><span class="tag">D〜E練習</span></div><div class="prompt">長さNのゼロ配列 (N,Q≤2×10^5)。操作 (0,i,x) は a[i]+=x (|x|≤10^9)、(1,l,r) は [l,r) の和を返す (0≤l≤r≤N)。
+例：N=4, [(0,1,5),(0,3,2),(1,1,4),(0,1,−3),(1,0,2)] → [7,2]。
+累積和の作り直しを避けよ。</div><details><summary>ヒント</summary><p>一点加算と prefix sum が両方速いデータ構造。</p></details><details><summary>解答・解説</summary><div class="example">Fenwick tree は prefix を複数の部分区間の和として管理する。区間和は prefix(r)−prefix(l)。内部添字を1-basedにする。</div><p>各内部位置 i は長さ lowbit(i) の区間和を持つ。更新対象はその点を含む区間のみ、prefix は互いに素な区間へ分解する。O((N+Q) log N) 以下、O(N) 空間。</p><pre><code>struct BIT {
+    vector&lt;ll&gt; t;
+    BIT(int n):t(n+1,0){}
+    void add(int i,ll x){for(++i;i&lt;(int)t.size();i+=i&amp;-i)t[i]+=x;}
+    ll sum(int r){ll s=0;for(;r&gt;0;r-=r&amp;-r)s+=t[r];return s;}
+};
+vector&lt;ll&gt; solve(int n,const vector&lt;tuple&lt;int,int,ll&gt;&gt;&amp; ops) {
+    BIT b(n); vector&lt;ll&gt; ans;
+    for(auto [type,i,x]:ops)
+        if(type==0)b.add(i,x);else ans.push_back(b.sum((int)x)-b.sum(i));
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A06.03"><div class="ex-head"><input type="checkbox" data-ex="A06.03" aria-label="A06.03 完了"><h3>A06.03　条件を満たす最初の位置</h3><span class="tag">E練習</span></div><div class="prompt">整数配列 a (N,Q≤2×10^5, |値|≤10^9)。操作 (0,i,x) は a[i]=x、(1,l,x) は i≥l かつ a[i]≥x の最小 i を返す。存在しなければ−1。0≤l≤N。
+例：a=[1,5,2,8], [(1,1,6),(0,1,7),(1,1,6)] → [3,1]。</div><details><summary>ヒント</summary><p>区間最大値で、その区間に候補があるか判定できる。左の子から探索する。</p></details><details><summary>解答・解説</summary><div class="example">最大値のsegment tree。探索中、区間が l より左または最大値&lt;xなら棄却。左の子で見つからなければ右へ。</div><p>候補のない部分木は最大値で安全に捨てられる。左から探すので最小添字。境界と最初の候補への経路、それらの兄弟区間のみ調べるため O(log N) / 操作、O(N) 空間。パディングには LLONG_MIN を使う。</p><pre><code>struct Seg {
+    int n=1,sz; vector&lt;ll&gt; t;
+    Seg(const vector&lt;ll&gt;&amp; a):sz(a.size()){
+        while(n&lt;sz) n*=2;
+        t.assign(2*n,LLONG_MIN);
+        for(int i=0;i&lt;sz;++i)t[n+i]=a[i];
+        for(int i=n-1;i;--i)t[i]=max(t[2*i],t[2*i+1]);
+    }
+    void set(int i,ll x){for(t[i+=n]=x;i&gt;1;){i/=2;t[i]=max(t[2*i],t[2*i+1]);}}
+    int find(int l,ll x,int v,int a,int b){
+        if(b&lt;=l || t[v]&lt;x)return -1;
+        if(b-a==1)return a&lt;sz?a:-1;
+        int m=(a+b)/2,z=find(l,x,2*v,a,m);
+        return z&lt;0?find(l,x,2*v+1,m,b):z;
+    }
+};
+vector&lt;int&gt; solve(const vector&lt;ll&gt;&amp; a,const vector&lt;tuple&lt;int,int,ll&gt;&gt;&amp; ops) {
+    Seg s(a); vector&lt;int&gt; ans;
+    for(auto [type,i,x]:ops)
+        if(type==0)s.set(i,x);else ans.push_back(s.find(i,x,1,0,s.n));
+    return ans;
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch7"><div class="chapter-no">CHAPTER 07</div><h2>複数の技法を組み合わせる</h2><p>E問題では単独の定番アルゴリズムだけでなく、問題を複数の部分問題に分解する設計が重要になる。大きな入力の中に小さなパラメータがあれば、そこだけ指数時間を使う余地がある。オンラインの処理が難しくても、全問い合わせが既知なら順序変更できるかを検討する。</p><div class="example">設計例：N=200000, K=15 → 全頂点の部分集合は無理。特別な K 頂点の距離だけを前計算し、その部分集合上で DP。
+削除に弱い DSU → 操作を逆順に処理し、削除を追加へ変換。</div><article class="exercise" id="A07.01"><div class="ex-head"><input type="checkbox" data-ex="A07.01" aria-label="A07.01 完了"><h3>A07.01　必須地点を全て訪れる</h3><span class="tag">E練習</span></div><div class="prompt">無向非重みグラフ (N,M≤2×10^5)。相異なる必須地点 c[0..K), 1≤K≤15。任意の必須地点から開始し、全必須地点を一度以上訪れる歩道の最小長を求める。なければ−1。
+例：0−1−2−3−4, 必須={0,2,4} → 4。</div><details><summary>ヒント</summary><p>必須地点同士の最短距離を計算し、訪問順序だけを考える。</p></details><details><summary>解答・解説</summary><div class="example">K回BFSで距離行列を作る。dp[mask][i] は mask の地点を訪れる順序の最後が i の最小距離。任意の始点 dp[1&lt;&lt;i][i]=0。</div><p>任意の歩道は必須地点の初訪問順に分解でき、区間長は最短距離以上。逆にDPの順序に沿う最短歩道を連結すれば全地点を訪問する（途中の追加訪問も問題ない）。O(K(N+M)+2^K K²) 時間、O(N+2^K K+K²) 空間。</p><pre><code>int solve(const vector&lt;vector&lt;int&gt;&gt;&amp; g,const vector&lt;int&gt;&amp; c) {
+    int k=c.size(),n=g.size(),INF=1e9;
+    vector&lt;vector&lt;int&gt;&gt; dist(k,vector&lt;int&gt;(k,INF));
+    for(int i=0;i&lt;k;++i){
+        vector&lt;int&gt; d(n,-1); queue&lt;int&gt; q; d[c[i]]=0;q.push(c[i]);
+        while(!q.empty()){
+            int v=q.front();q.pop();
+            for(int u:g[v])if(d[u]&lt;0){d[u]=d[v]+1;q.push(u);}
+        }
+        for(int j=0;j&lt;k;++j)if(d[c[j]]&gt;=0)dist[i][j]=d[c[j]];
+    }
+    vector&lt;vector&lt;int&gt;&gt; dp(1&lt;&lt;k,vector&lt;int&gt;(k,INF));
+    for(int i=0;i&lt;k;++i)dp[1&lt;&lt;i][i]=0;
+    for(int m=1;m&lt;(1&lt;&lt;k);++m)for(int i=0;i&lt;k;++i)if(dp[m][i]&lt;INF)
+        for(int j=0;j&lt;k;++j)if(!(m&gt;&gt;j&amp;1)&amp;&amp;dist[i][j]&lt;INF)
+            dp[m|1&lt;&lt;j][j]=min(dp[m|1&lt;&lt;j][j],dp[m][i]+dist[i][j]);
+    int ans=*min_element(dp.back().begin(),dp.back().end());
+    return ans==INF?-1:ans;
+}</code></pre></details></article><article class="exercise" id="A07.02"><div class="ex-head"><input type="checkbox" data-ex="A07.02" aria-label="A07.02 完了"><h3>A07.02　消える辺と連結成分</h3><span class="tag">E練習</span></div><div class="prompt">無向グラフ N 頂点 M 辺 (N,M,Q≤2×10^5)。辺にID 0..M−1 があり、相異なる Q 本の辺を順に削除する。各削除直後の連結成分数を返す。多重辺可。
+例：N=4, edges=[(0,1),(1,2),(2,3),(0,3)], del=[1,3,0] → [1,2,3]。</div><details><summary>ヒント</summary><p>全削除後から逆順に考える。DSU が得意なのは追加。</p></details><details><summary>解答・解説</summary><div class="example">削除されない辺でDSUを初期化。逆順に削除直後の成分数を記録し、その辺を戻す。unionで異成分を結合したときだけ成分数を1減らす。</div><p>逆順処理時点でDSUが対応する時点の残存辺を正確に表す。不変条件より答えが一致する。O(N+(M+Q)α(N)) 時間、O(N+M+Q) 空間。</p><pre><code>vector&lt;int&gt; solve(int n,const vector&lt;pair&lt;int,int&gt;&gt;&amp; edges,const vector&lt;int&gt;&amp; del) {
+    vector&lt;int&gt; p(n,-1); int components=n;
+    function&lt;int(int)&gt; root=[&amp;](int x){return p[x]&lt;0?x:p[x]=root(p[x]);};
+    auto unite=[&amp;](int x,int y){
+        x=root(x);y=root(y);if(x==y)return;
+        if(p[x]&gt;p[y]) swap(x,y);
+        p[x]+=p[y]; p[y]=x; --components;
+    };
+    vector&lt;char&gt; gone(edges.size()); for(int i:del)gone[i]=1;
+    for(int i=0;i&lt;(int)edges.size();++i)if(!gone[i])unite(edges[i].first,edges[i].second);
+    vector&lt;int&gt; ans(del.size());
+    for(int j=(int)del.size()-1;j&gt;=0;--j){
+        ans[j]=components;auto [u,v]=edges[del[j]];unite(u,v);
+    }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A07.03"><div class="ex-head"><input type="checkbox" data-ex="A07.03" aria-label="A07.03 完了"><h3>A07.03　一度だけ割引を使う経路</h3><span class="tag">E練習</span></div><div class="prompt">非負重み付き有向グラフ (N,M≤2×10^5, 0≤w≤10^9)。sからtへ、任意の1辺のコストを floor(w/2) にしてよい（使用しなくても可）。最小コスト、到達不能は−1。
+例：0→1(8),1→2(8),0→2(13) → 6。</div><details><summary>ヒント</summary><p>割引未使用と使用済みの2状態を持つ。同じ頂点でも将来使える遷移が異なる。</p></details><details><summary>解答・解説</summary><div class="example">(v,b) 上でDijkstra。通常辺は b を維持、b=0 なら半額で b=1 へも遷移。答えは min(d[t][0],d[t][1])。</div><p>任意の割引付き歩道と拡張グラフの歩道が費用を保存して対応する。非負重みなのでDijkstraが正しい。O((N+M)log(N+M)) 時間、O(N+M) 空間。</p><pre><code>ll solve(const vector&lt;vector&lt;pair&lt;int,ll&gt;&gt;&gt;&amp; g,int s,int t) {
+    const ll INF=LLONG_MAX/4; vector&lt;array&lt;ll,2&gt;&gt; d(g.size(),{INF,INF});
+    using Node=tuple&lt;ll,int,int&gt;;priority_queue&lt;Node,vector&lt;Node&gt;,greater&lt;Node&gt;&gt; pq;
+    d[s][0]=0;pq.push({0,s,0});
+    while(!pq.empty()){
+        auto [cost,v,b]=pq.top();pq.pop();if(cost!=d[v][b])continue;
+        auto relax=[&amp;](int u,int nb,ll nc){if(nc&lt;d[u][nb]){d[u][nb]=nc;pq.push({nc,u,nb});}};
+        for(auto [u,w]:g[v]){relax(u,b,cost+w);if(!b)relax(u,1,cost+w/2);}
+    }
+    ll ans=min(d[t][0],d[t][1]);return ans==INF?-1:ans;
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="chapter" id="ch8"><div class="chapter-no">CHAPTER 08</div><h2>総合問題：手法名を与えない設計演習</h2><p>ここでは問題名から解法を決め打ちしない。初見で30〜45分考え、愚直解、制約、削るべき探索、状態・不変条件、計算量を紙に書く。ヒントは一段階だけ開き、自分で残りを完成させる。</p><p>以下はABCのD/E対策を意図したオリジナル演習。公式の難易度判定ではない。最初は実装・設計ともに自力で、解答後は小規模全探索とランダム比較する。</p><article class="exercise" id="A08.01"><div class="ex-head"><input type="checkbox" data-ex="A08.01" aria-label="A08.01 完了"><h3>A08.01　長さ制限付きの最大区間和</h3><span class="tag">E練習</span></div><div class="prompt">整数配列 a (1≤N≤2×10^5, |a[i]|≤10^9) と 1≤L≤R≤N。長さが L 以上 R 以下の連続区間の和の最大値を求める。
+例：[3,-5,4,2,-1], L=2,R=3 → 6。
+負値あり。区間を全部調べる方法は不可。</div><details><summary>ヒント</summary><p>右端 r を固定したとき、p[r]−p[l] が最大となる l の範囲は何か。範囲が1つずつ動く。</p></details><details><summary>解答・解説</summary><div class="example">prefix[r]−min(prefix[l])、ただし r−R≤l≤r−L。multisetで有効な左端の累積和を保持する。rごとに1つ追加し、古い1つを削除する。</div><p>有効な l の集合が正確に保持されれば、最大値は最小prefixの選択で得られる。重複値があるので erase(iterator) で一件だけ削除。O(N log N) 時間、O(N) 空間。単調dequeを使えば O(N) にできる。</p><pre><code>ll solve(const vector&lt;ll&gt;&amp; a,int L,int R) {
+    int n=a.size();vector&lt;ll&gt; p(n+1);for(int i=0;i&lt;n;++i)p[i+1]=p[i]+a[i];
+    multiset&lt;ll&gt; s; ll ans=LLONG_MIN;
+    for(int r=L;r&lt;=n;++r){
+        s.insert(p[r-L]);
+        if(r-R-1&gt;=0)s.erase(s.find(p[r-R-1]));
+        ans=max(ans,p[r]-*s.begin());
+    }
+    return ans;
+}</code></pre></details></article><article class="exercise" id="A08.02"><div class="ex-head"><input type="checkbox" data-ex="A08.02" aria-label="A08.02 完了"><h3>A08.02　価値の異なる予約</h3><span class="tag">E練習</span></div><div class="prompt">N≤2×10^5 個の区間 [l,r) (|l|,|r|≤10^9,l&lt;r) と価値 w (|w|≤10^9)。重ならない区間を選び総価値を最大化せよ。空選択可。
+例：[(0,4,12),(1,2,3),(2,3,4),(3,5,4)] → 12。
+A03.03の貪欲法はなぜ使えないか。</div><details><summary>ヒント</summary><p>最後に終了する区間を採用する／しないで分ける。採用時に併用できる先行区間の境界を探す。</p></details><details><summary>解答・解説</summary><div class="example">終了時刻でソートし、dp[i] を最初の i 件の最大価値とする。区間 i の開始以前に終わる先行区間数 j を upper_bound で求め、dp[i+1]=max(dp[i],dp[j]+w[i])。</div><p>採用するならそれより後で終わる先行区間は重なるため使えない。採用・不採用で全解を分割できる。O(N log N) 時間、O(N) 空間。最早終了の価値が小さい反例が存在する。</p><pre><code>ll solve(vector&lt;tuple&lt;ll,ll,ll&gt;&gt; jobs) {
+    sort(jobs.begin(),jobs.end(),[](auto a,auto b){return get&lt;1&gt;(a)&lt;get&lt;1&gt;(b);});
+    int n=jobs.size();vector&lt;ll&gt; ends,dp(n+1);
+    for(auto [l,r,w]:jobs)ends.push_back(r);
+    for(int i=0;i&lt;n;++i){
+        auto [l,r,w]=jobs[i];int j=upper_bound(ends.begin(),ends.begin()+i,l)-ends.begin();
+        dp[i+1]=max(dp[i],dp[j]+w);
+    }
+    return dp[n];
+}</code></pre></details></article><article class="exercise" id="A08.03"><div class="ex-head"><input type="checkbox" data-ex="A08.03" aria-label="A08.03 完了"><h3>A08.03　通行許可付きの最短経路数</h3><span class="tag">E練習</span></div><div class="prompt">H×W グリッド（HW≤2×10^5）に S, T, 空きマス ., 壁 # がある。上下左右移動、1歩1。壁への進入を高々1回許す。最短歩数と、その長さの異なる座標列の個数 mod 10^9+7 を求める。到達不能は (−1,0)。SとTは相異なる。
+例： [&quot;S#T&quot;, &quot;...&quot;] → (2,1)。 [&quot;S.&quot;,&quot;.T&quot;] → (2,2)。</div><details><summary>ヒント</summary><p>未来の行動を決める情報は座標と何か。最短距離が同じ別の経路をどう足すか。</p></details><details><summary>解答・解説</summary><div class="example">(座標, 壁進入回数0/1) を状態とするBFS。初回到達で距離と個数を登録し、同じ最短距離なら個数を加算。Tの2状態のうち最小距離の個数だけ合計する。</div><p>状態が座標列から一意に決まるため経路の二重計上なし。BFSでは距離dの全状態がd+1の状態の処理より先に処理される。したがって最短個数が確定してから次へ伝播する。O(HW) 時間・空間。</p><pre><code>pair&lt;int,int&gt; solve(const vector&lt;string&gt;&amp; g) {
+    int h=g.size(),w=g[0].size(),n=h*w,s=-1,t=-1,MOD=1000000007;
+    for(int i=0;i&lt;n;++i){if(g[i/w][i%w]==&#x27;S&#x27;)s=i;if(g[i/w][i%w]==&#x27;T&#x27;)t=i;}
+    vector&lt;array&lt;int,2&gt;&gt; d(n,{-1,-1}),ways(n,{0,0});queue&lt;pair&lt;int,int&gt;&gt; q;
+    d[s][0]=0;ways[s][0]=1;q.push({s,0});
+    int dy[]={1,-1,0,0},dx[]={0,0,1,-1};
+    while(!q.empty()){
+        auto [v,b]=q.front();q.pop();
+        for(int k=0;k&lt;4;++k){
+            int y=v/w+dy[k],x=v%w+dx[k];if(y&lt;0||y&gt;=h||x&lt;0||x&gt;=w)continue;
+            int u=y*w+x,nb=b+(g[y][x]==&#x27;#&#x27;);if(nb&gt;1)continue;
+            int nd=d[v][b]+1;
+            if(d[u][nb]&lt;0){d[u][nb]=nd;q.push({u,nb});}
+            if(d[u][nb]==nd)ways[u][nb]=(ways[u][nb]+ways[v][b])%MOD;
+        }
+    }
+    int best=INT_MAX,count=0;
+    for(int b=0;b&lt;2;++b)if(d[t][b]&gt;=0)best=min(best,d[t][b]);
+    if(best==INT_MAX)return {-1,0};
+    for(int b=0;b&lt;2;++b)if(d[t][b]==best)count=(count+ways[t][b])%MOD;
+    return {best,count};
+}</code></pre></details></article><p class="back"><a href="#top">目次へ戻る ↑</a></p></section><section class="intro"><h2>次の学習・参照先</h2><p>本書はオリジナルの設計演習。公式問題を解く際は、最初にタグや解説を見ずに実装を試す。</p><p><a href="https://atcoder.jp/contests/typical90">競プロ典型90問</a> — ★3〜5を目安に、解法の適用条件と変形を練習する。</p><p><a href="https://atcoder.jp/contests/dp">Educational DP Contest</a> — 状態の設計・漸化式・計算順序を訓練。</p><p><a href="https://atcoder.jp/contests/abc">AtCoder Beginner Contest</a> — 過去問D/Eで初見の解法設計を試す。<a href="https://atcoder.jp/contests/abc190/tasks/abc190_e">ABC190 E</a> は複数技法の組み合わせ、<a href="https://atcoder.jp/contests/abc408/tasks/abc408_d">ABC408 D</a> は状態設計の追加練習として選べる。</p><p>評価の目安：Dを初見30分以内で安定して解けるか、Eで45〜60分以内に妥当な計算量の設計を導けるか。時間は自主練習の指標であり、達成を保証するものではない。</p></section><footer>独習用オリジナル教材。例題・演習は教育目的の架空設定です。</footer></main><script>(()=>{const key='textbook:'+document.body.dataset.book;let state={};try{state=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}const checks=[...document.querySelectorAll('input[data-ex]')];function refresh(){document.querySelector('.progress').textContent=checks.filter(x=>x.checked).length+' / '+checks.length+' 完了';try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}checks.forEach(c=>{c.checked=!!state[c.dataset.ex];c.addEventListener('change',()=>{state[c.dataset.ex]=c.checked;refresh()})});document.querySelector('#close').onclick=()=>document.querySelectorAll('details').forEach(x=>x.open=false);document.querySelector('#open').onclick=()=>document.querySelectorAll('details').forEach(x=>x.open=true);refresh()})();</script></body></html>
