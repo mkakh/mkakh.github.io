@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BOOK = ROOT / 'books/private/lean-ch07-10-workbook-ja'
+BOOK = ROOT / 'books/lean-ch07-10-workbook-ja'
 TITLE = 'Theorem Proving in Lean 4 第7〜10章 演習ノート'
 
 
@@ -52,8 +52,8 @@ class LeanWorkbookTests(unittest.TestCase):
         text = (BOOK / 'index.html').read_text()
         parsed = WorkbookParser(text)
         self.assertIn('<title>' + TITLE + '</title>', text)
-        self.assertIn(TITLE, (ROOT / 'books/private/index.html').read_text())
-        self.assertNotIn(TITLE, (ROOT / 'books/index.html').read_text())
+        self.assertNotIn(TITLE, (ROOT / 'books/private/index.html').read_text())
+        self.assertIn(TITLE, (ROOT / 'books/index.html').read_text())
         self.assertIn('name="robots" content="noindex, nofollow, noarchive, nosnippet"', text)
         self.assertEqual(set(parsed.answers), {f'{i:02}' for i in range(1, 29)})
         self.assertEqual(len(parsed.downloads), 2)

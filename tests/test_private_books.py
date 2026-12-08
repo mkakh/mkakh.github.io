@@ -11,7 +11,7 @@ from scripts.check_lean_verification_workbooks import Page
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE = ROOT / 'books/private'
-WORKBOOKS = ('lean-ch07-10-workbook-ja', 'lean-verification-workbooks')
+WORKBOOKS = ('lean-verification-workbooks',)
 
 
 class PrivateBooksTests(unittest.TestCase):
@@ -26,6 +26,9 @@ class PrivateBooksTests(unittest.TestCase):
         for removed in ('lean_recursion_induction_ja.html', 'lean_recursion_induction_examples.lean'):
             self.assertFalse((PRIVATE / removed).exists())
             self.assertNotIn(removed, (PRIVATE / 'index.html').read_text())
+        self.assertFalse((PRIVATE / 'lean-ch07-10-workbook-ja').exists())
+        self.assertNotIn('lean-ch07-10-workbook-ja/', links)
+        self.assertTrue((ROOT / 'books/lean-ch07-10-workbook-ja/index.html').is_file())
         for name in WORKBOOKS:
             self.assertFalse((ROOT / 'books' / name).exists())
 
@@ -48,7 +51,7 @@ class PrivateBooksTests(unittest.TestCase):
         self.assertIn('Disallow: /books/private$', robots_text)
         robots = RobotFileParser()
         robots.parse(robots_text.splitlines())
-        for path in PRIVATE.rglob('*.html'):
+        for path in [*PRIVATE.rglob('*.html'), ROOT / 'books/lean-ch07-10-workbook-ja/index.html']:
             text = path.read_text()
             self.assertTrue(text.lstrip().lower().startswith('<!doctype html>'), path)
             page = Page(text)
