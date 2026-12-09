@@ -52,6 +52,7 @@ class LeanWorkbookTests(unittest.TestCase):
         text = (BOOK / 'index.html').read_text()
         parsed = WorkbookParser(text)
         self.assertIn('<title>' + TITLE + '</title>', text)
+        self.assertNotIn(TITLE, (ROOT / 'books/private/index.html').read_text())
         self.assertIn(TITLE, (ROOT / 'books/index.html').read_text())
         self.assertIn('name="robots" content="noindex, nofollow, noarchive, nosnippet"', text)
         self.assertEqual(set(parsed.answers), {f'{i:02}' for i in range(1, 29)})
